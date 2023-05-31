@@ -1,0 +1,184 @@
+#include "efficiencyfunction.h"
+#include "subtractpb.h"
+#include "main.h"
+
+
+using namespace std;
+
+
+
+
+void efficiencyfunction(Double_t &efficiency, Double_t &efficiency_uncertainty){
+
+  cout << endl << endl << "********************EFFICIENCY CALCULATION********************************************" << endl;
+
+  /*/output file
+  TFile *fout = new TFile("/data/lansce/analysis/yields/efficiency.root","RECREATE");
+  TH1D* hprimary_afterpbsub_1D;
+
+  TCanvas *c100 = new TCanvas("hprimary_2D");
+  TCanvas *c101 = new TCanvas("hprimary_1D");
+  TCanvas *c102 = new TCanvas("endf_Cd114nt_broad");
+  TCanvas *c103 = new TCanvas("endf_interal");
+
+  TGraph *endf_Cd114nt_broadened = new TGraph();
+  TGraph *endf_Cd114nt_broadenedc = new TGraph();
+
+  //q value windows
+  Double_t Cd114low = 5.5, Cd114high = 6.8;
+
+  //peak of interest is 56.4eV, boudaries of integration are:
+  //Double_t peaklow = 53.999, peakhigh = 58.675;
+  //Double_t peaklow = 53.5329, peakhigh = 57.8988;
+  //Double_t peaklow = 54.1208, peakhigh = 57.7975;
+  //Double_t peaklow = 54.1149, peakhigh = 57.4016;
+  //Double_t peaklow = 54.2324, peakhigh = 57.3483;
+  Double_t peaklow = 55.3918, peakhigh = 57.2862;
+  
+  Double_t Cd114_thickness = 4.12316e+21; //in atoms/cm^2 (calculated in transmission)
+  Double_t fluxat56pt423eV = 2.05562e+06; //(taken form hNBM in transition)
+
+  //vectors
+  vector<Double_t> Cd114_nt_broad_Ener,Cd114_nt_broad_Count,Cd114_nt_Ener,Cd114_nt_Count;
+
+  //draw clean 2D histogram
+  c100->cd();
+  gPad->SetLogx();
+  gPad->SetLogz();
+  hprimary_afterpbsub->Draw("colz");
+
+  //q-value cut to get 1D
+  TAxis *EsumAxis = hprimary_afterpbsub->GetYaxis();
+  Int_t Esumlow = EsumAxis->FindBin(Cd114low);
+  Int_t Esumhigh = EsumAxis->FindBin(Cd114high);
+  hprimary_afterpbsub_1D = hprimary_afterpbsub->ProjectionX("hprimary_afterpbsub_1D",Esumlow,Esumhigh);
+  c101->cd();
+  gPad->SetLogx();
+  gPad->SetLogy();
+  hprimary_afterpbsub_1D->Draw();
+
+  //get bins corresponding to integretion boundaries and perform integration
+  TAxis *NeutronEnergyAxis = hprimary_afterpbsub_1D->GetXaxis();
+  Int_t peaklowbin = NeutronEnergyAxis->FindBin(peaklow);
+  Int_t peakhighbin = NeutronEnergyAxis->FindBin(peakhigh);
+  Double_t integral_primary = hprimary_afterpbsub_1D->Integral(peaklowbin,peakhighbin);
+  Double_t integral_primary_crosssection = (integral_primary/(fluxat56pt423eV * Cd114_thickness)) * 1e+24;
+  //cout << endl << "integral of of 56.4 eV peak of Cd114 (our data) = " << integral_primary << endl;
+
+  //read in endf cross section, broadened first and then raw (the broadened data doesn't go to high energies the the raw is used in that region)
+  //samy-broadened endf
+  string line,line2;
+  ifstream textCd114nt("/home/kta38/lansce/Analysis/ENDF_Cd114_total_broadened.txt"); 
+  if(textCd114nt.is_open()){
+    int linecount = 0;
+    while (getline(textCd114nt,line)){
+      if(strcmp(line.c_str(),"#END")!=0){   //if end was somewhere in the data
+	linecount++;
+	if(linecount > 4){       //skipping descriptions
+	  stringstream iss(line);
+	  string temp_e1;
+	  string temp_cs1;
+	  iss >> temp_e1;
+ 	  iss >> temp_cs1;
+	  //getline(iss,temp_e1,',');
+	  //getline(iss,temp_cs1,',');
+	  Cd114_nt_broad_Ener.push_back(atof(temp_e1.c_str()));
+	  Cd114_nt_broad_Count.push_back(atof(temp_cs1.c_str()));
+	}
+      }
+    }
+  }
+  //raw endf 
+  ifstream textCd114nt2("/home/kta38/lansce/Analysis/ENDF_Cd114_nt.txt");
+  if(textCd114nt2.is_open()){
+    int linecount = 0;
+    while (getline(textCd114nt2,line2)){
+      if(strcmp(line2.c_str(),"#END")!=0){   //if end was somewhere in the data
+	linecount++;
+	if(linecount > 4){       //skipping descriptions
+	  stringstream iss(line2);
+	  string temp_e1;
+	  string temp_cs1;
+	  //iss >> temp_e1;
+ 	  //iss >> temp_cs1;
+	  getline(iss,temp_e1,',');
+	  getline(iss,temp_cs1,',');
+	  Cd114_nt_Ener.push_back(atof(temp_e1.c_str()));
+	  Cd114_nt_Count.push_back(atof(temp_cs1.c_str()));
+	}
+      }
+    }
+  }
+  //fill TGraph one point at a time, using raw endf data beyound 7980 eV (because there's no data at high energies for endf)
+  for(int i = 0; i < Cd114_nt_broad_Ener.size(); i++){
+    if(Cd114_nt_broad_Ener[i] <= 7980.0){
+      endf_Cd114nt_broadened->SetPoint(endf_Cd114nt_broadened->GetN(),Cd114_nt_broad_Ener.at(i),Cd114_nt_broad_Count.at(i));
+    }
+  }
+  //for(int i = 0; i < Cd114_nt_Ener.size(); i++){
+    //if(Cd114_nt_Ener[i] > 7980.0){
+    //  endf_Cd114nt_broadened->SetPoint(endf_Cd114nt_broadened->GetN(),Cd114_nt_Ener.at(i),Cd114_nt_Count.at(i));
+    // }
+    //}
+  c102->cd();
+  endf_Cd114nt_broadened->SetLineColor(kBlue); 
+  endf_Cd114nt_broadened->SetLineWidth(2);
+  gPad->SetLogx();
+  gPad->SetLogy();
+  endf_Cd114nt_broadened->Draw();           
+  endf_Cd114nt_broadened->SetTitle("endf_Cd114nt_broadened");
+
+  //create a TF1 from TGraph and integrate
+  TF1 TGraphtoTF1("TGraphtoTF1",[&](double *x, double *){return endf_Cd114nt_broadened->Eval(x[0]); },peaklow,peakhigh,0); 
+  Double_t integral_endf = TGraphtoTF1.Integral(peaklow,peakhigh);
+  //cout << "integral of of 56.4 eV peak of Cd114 (ENDF) " << integral_endf << endl;
+  c103->cd();
+  gPad->SetLogy();
+  endf_Cd114nt_broadenedc = (TGraph*)endf_Cd114nt_broadened->Clone();
+  endf_Cd114nt_broadenedc->GetXaxis()->SetLimits(52.0,60.0);
+  endf_Cd114nt_broadenedc->SetMinimum(2.0);
+  endf_Cd114nt_broadenedc->SetMaximum(40);
+  endf_Cd114nt_broadenedc->Draw();
+  TGraphtoTF1.Draw("same");
+
+  //efficiency
+  Double_t efficiency = integral_endf/integral_primary_crosssection;
+  cout << endl << "integral of of 56.4 eV peak of Cd114 (data) = " << integral_primary_crosssection <<  ", integral of of 56.4 eV peak of Cd114 (ENDF) = " << integral_endf << ", efficiency = integral_endf/integral_primary = " << efficiency << endl;*/
+
+
+  cout << endl << "Eficiency curve is loaded"<< endl;
+  //efficiency = 0.51;
+  //efficiency_uncertainty = 0.0024;
+  efficiency = 0.34;
+  efficiency_uncertainty = 0.0204;
+
+  cout << "Global average efficiency cut = " << efficiency << " uncertainty = " << efficiency_uncertainty << endl;
+
+
+
+
+
+
+
+
+
+
+
+  
+
+  /*fout->cd();
+
+  hprimary_afterpbsub->Write();
+  c100->Write();
+
+  hprimary_afterpbsub_1D->Write();
+  c101->Write();
+
+  endf_Cd114nt_broadened->Write("endf_Cd114nt_broadened");
+  c102->Write();
+
+  c103->Write();
+
+
+  fout->Write();*/
+}
