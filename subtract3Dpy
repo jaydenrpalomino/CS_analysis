@@ -1011,8 +1011,108 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
                 vhprim_clean_rebinnedclone[qvwin][barange][vmult] = ROOT.TH1D()
                 vhprim_yield_rebinned[qvwin][barange][vmult] = ROOT.TH1D()
 
+    c10000.cd()
+    c10000.cd()
 
-        
+    # 2D vector of canvas
+    vecprim_comp = []
+    vecprim_comp.resize(len(Cd114_low), [None] * len(ba_low))
+
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            vecprim_comp[qvwin][barange] = ROOT.TCanvas(
+                "cprim_comp_{:.0f}_{:.0f}_MeV_{:.0f}_{:.0f}_MeV".format(
+                    Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange]
+                ),
+                "cprim_comp_{:.0f}_{:.0f}_MeV_{:.0f}_{:.0f}_MeV".format(
+                    Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange]
+                )
+            )
+
+    c10000.cd()
+    c10000.cd()
+
+    #single canvasses
+    hcprim_raw = TCanvas("hcprim_raw", "Campare_raw_spectra_for_diff_qvalue_win_Ba_range_Mult_range")
+    hcprim_Cdsub = TCanvas("hcprim_Cdsub", "Campare_Cdsub_spectra_for_diff_qvalue_win_Ba_range_Mult_range")
+    hcprim_clean = TCanvas("hcprim_clean", "Campare_clean_spectra_for_diff_qvalue_win_Ba_range_Mult_range")
+    hcprim_comp_clean_to_112 = TCanvas("hcprim_comp_clean_to_112", "Campare_clean_spectra_to_Cd112")
+    hcprim_comp_clean_to_113 = TCanvas("hcprim_comp_clean_to_113", "Campare_clean_spectra_to_Cd113")
+    hcprim_comp_clean_to_112_and_113 = TCanvas("hcprim_comp_clean_to_112_and_113", "Campare_clean_spectra_to_Cd112_and_Cd113")
+    htemp_yield = TCanvas("htemp_yield", "htemp_yield")
+
+    #compare unsubtracted, cd-subtracted and clean 1Ds and check yield shape to see where to end the cross section on the neutron axis  
+    hprimraw_sum = hprimary_beforesub2D.ProjectionX("hprimraw_sum")
+    hprimcdsub_sum = hprimary_beforesub2D.ProjectionX("hprimcdsub_sum")
+    hprimclean_bbb = hprimary_beforesub2D.ProjectionX("hprimclean_bbb")
+
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            for vmult in range(len(vmultlow)):
+                # unclean
+                hprim3D_unclean = hist3D_primary.Clone(
+                    "hprim_raw_{:.0f}_{:.0f}_MeV_{:.0f}_{:.0f}_MeV_{:d}_{:d}_mult".format(
+                        Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange],
+                        vmultlow[vmult] - 1, vmulthigh[vmult] - 1
+                    )
+                )
+                hprim3D_unclean.GetZaxis().SetRangeUser(vmultlow[vmult], vmulthigh[vmult])
+                hprim2D_unclean = hprim3D_unclean.Project3D(
+                    "yx_{:d}_{:d}_{:d}_raw".format(qvwin, barange, vmult)
+                )
+
+                # Cdsub
+                hprim3D_Cdsub = hprimary_sub.Clone(
+                    "hprim_Cdsub_{:.0f}_{:.0f}_MeV_{:.0f}_{:.0f}_MeV_{:d}_{:d}_mult".format(
+                        Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange],
+                        vmultlow[vmult] - 1, vmulthigh[vmult] - 1
+                    )
+                )
+                hprim3D_Cdsub.GetZaxis().SetRangeUser(0.0, 20.0)
+                hprim3D_Cdsub.GetXaxis().SetRangeUser(0.005, 5e6)
+                hprim3D_Cdsub.GetZaxis().SetRangeUser(vmultlow[vmult], vmulthigh[vmult])
+                hprim2D_Cdsub = hprim3D_Cdsub.Project3D(
+                    "yx_{:d}_{:d}_{:d}_Cdsub".format(qvwin, barange, vmult)
+                )
+    
+                # clean
+                hprim3D_clean = vprimary_histsbbb[barange].Clone(
+                    "hprim_clean_{:.0f}_{:.0f}_MeV_{:.0f}_{:.0f}_MeV_{:d}_{:d}_mult".format(
+                        Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange],
+                        vmultlow[vmult] - 1, vmulthigh[vmult] - 1
+                    )
+                )
+                #if secondary.count(208):
+                    #hprim3D_clean = vprimary_histsbbb[barange].Clone("hprim_clean_{}_{}_MeV_{}_{}_MeV_{}_{}_mult".format(Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1))
+                #else:
+                    #hprim3D_clean = hprimary_sub.Clone("hprim_clean_Cdsub_{}_{}_MeV_{}_{}_MeV_{}_{}_mult".format(Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1))
+
+                hprim3D_clean.GetZaxis().SetRangeUser(0.0, 20.0)
+                hprim3D_clean.GetXaxis().SetRangeUser(0.005, 5e6)
+                hprim3D_clean.GetZaxis().SetRangeUser(vmultlow[vmult], vmulthigh[vmult])
+                hprim2D_clean = hprim3D_clean.Project3D(
+                    "yx_{:d}_{:d}_{:d}_clean".format(qvwin, barange, vmult)
+                )
+                hprimraw_sum.Reset()
+                hprimcdsub_sum.Reset()
+                hprimclean_bbb.Reset()
+
+                for i in range(hprimraw_sum.GetNbinsX()):
+                    EsumAxisnew = hprim2D_unclean.GetYaxis()
+                    EnAxisnew = hprim2D_unclean.GetXaxis()
+                    bincentvalraw = hprim2D_unclean.GetXaxis().GetBinCenter(i)
+                    bincentvalraw = bincentvalraw / 1e6
+                    totalbincontraw = 0.
+                    totalbinconterrorraw = 0.
+                    totalbincontCdsub = 0.
+                    totalbinconterrorCdsub = 0.
+                    totalbincontclean = 0.
+                    totalbinconterrorclean = 0.
+                    esumwinlow = EsumAxisnew.FindBin(Cd114_low[qvwin] + bincentvalraw)
+                    esumwinhigh = EsumAxisnew.FindBin(Cd114_high[qvwin] + bincentvalraw)
+
+                    #if i % 100 == 0:
+                        #print("******bincentvalraw =", i, ",", bincentvalraw * 1e6, ",", bincentvalraw, ", binlowedge =", EnAxisnew.GetBinLowEdge(i), ", binupedge =", EnAxisnew.GetBinUpEdge(i), ", qv low =", EsumAxisnew.FindBin(Cd114_low[qvwin]), ", qv high =", EsumAxisnew.FindBin(Cd114_high[qvwin]), ", qv + en low =", esumwinlow, ", qv + en high =", esumwinhigh)
 
 
 
