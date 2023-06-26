@@ -1226,3 +1226,106 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
     c10000.cd()
     c10000.cd()
 
+    # Cd-subtracted primary: compare for various qvalue windows, Ba ranges, and multiplicities
+    colorval = 1
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            for vmult in range(len(vmultlow)):
+                if colorval == 5:
+                    colorval += 1  # skip yellow
+                vhprim_Cdsub[qvwin][barange][vmult].SetLineColor(colorval)
+                vhprim_Cdsub[qvwin][barange][vmult].SetLineWidth(2)
+                colorval += 1
+    colorval = 1
+    hcprim_Cdsub.cd()
+    gPad.SetLogx()
+    gPad.SetLogy()
+
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            for vmult in range(len(vmultlow)):
+                if colorval == 1:
+                    vhprim_Cdsub[qvwin][barange][vmult].Draw("hist")
+                else:
+                    vhprim_Cdsub[qvwin][barange][vmult].Draw("hist same")
+                colorval += 1
+    colorval = 1
+    legend2 = TLegend(0.1, 0.7, 0.28, 0.9)
+
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            for vmult in range(len(vmultlow)):
+                if colorval == 5:
+                    colorval += 1  # skip yellow
+                legend2.AddEntry(vhprim_Cdsub[qvwin][barange][vmult], "vhprim_Cdsub_{}_{}_MeV_{}_{}_MeV_{}_{}_mult_{}".format(Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult] - 1, vmulthigh[vmult] - 1, colorval), "l")
+                colorval += 1
+    legend2.Draw()
+
+    c10000.cd()
+    c10000.cd()
+
+    # Clean primary: compare for various qvalue windows, Ba ranges and multiplicities *************
+    colorval = 1
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            for vmult in range(len(vmultlow)):
+                if vmulthigh[vmult] == 7:
+                    if colorval == 5:
+                        colorval += 1  # skip yellow
+                    vhprim_clean[qvwin][barange][vmult].SetLineColor(colorval)
+                    vhprim_clean[qvwin][barange][vmult].SetLineWidth(2)
+                    colorval += 1
+
+    colorval = 1
+    hcprim_clean.cd()
+    gPad.SetLogx()
+    gPad.SetLogy()
+
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            for vmult in range(len(vmultlow)):
+                if vmulthigh[vmult] == 7:
+                    if colorval == 1:
+                        vhprim_clean[qvwin][barange][vmult].Draw("hist")
+                    else:
+                        vhprim_clean[qvwin][barange][vmult].Draw("hist same")
+                    colorval += 1
+
+    colorval = 1
+    legend3 = TLegend(0.1, 0.7, 0.28, 0.9)
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            for vmult in range(len(vmultlow)):
+                if vmulthigh[vmult] == 7:
+                    if colorval == 5:
+                        colorval += 1  # skip yellow
+                    legend3.AddEntry(vhprim_clean[qvwin][barange][vmult], Form("vhprim_clean_%g_%g_MeV_%g_%g_MeV_%d_%d_mult_%d", Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult] - 1, vmulthigh[vmult] - 1, colorval), "l")
+                    colorval += 1
+
+    legend3.Draw()
+
+    c10000.cd()
+    c10000.cd()
+
+    # comparing raw, Cd-sub and clean primary for various qvalue windows, Ba ranges and multiplicities
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            vecprim_comp[qvwin][barange].cd()
+            gPad.SetLogx()
+            gPad.SetLogy()
+            for vmult in range(len(vmultlow)):
+                if vmulthigh[vmult] == 6:
+                    vhprim_uncleanclone[qvwin][barange][vmult].SetLineColor(kCyan)
+                    vhprim_Cdsubclone[qvwin][barange][vmult].SetLineColor(kViolet)
+                    vhprim_cleanclone[qvwin][barange][vmult].SetLineColor(kGreen)
+                if vmulthigh[vmult] == 7:
+                    vhprim_uncleanclone[qvwin][barange][vmult].SetLineColor(kBlue)
+                    vhprim_Cdsubclone[qvwin][barange][vmult].SetLineColor(kRed)
+                    vhprim_cleanclone[qvwin][barange][vmult].SetLineColor(kBlack)
+                vhprim_uncleanclone[qvwin][barange][vmult].SetLineWidth(2)
+                vhprim_Cdsubclone[qvwin][barange][vmult].SetLineWidth(2)
+                vhprim_cleanclone[qvwin][barange][vmult].SetLineWidth(2)
+                vhprim_uncleanclone[qvwin][barange][vmult].Draw("hist")
+                vhprim_Cdsubclone[qvwin][barange][vmult].Draw("hist same")
+                vhprim_cleanclone[qvwin][barange][vmult].Draw("hist same")
+
