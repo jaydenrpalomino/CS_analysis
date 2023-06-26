@@ -955,5 +955,66 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
     vhprim_clean_rebinnedclone.resize(Cd114_low.size());
     vhprim_yield_rebinned.resize(Cd114_low.size());
 
-    #pick up on line 976 :)
+    for qvwin in range(len(Cd114_low)):
+        vhprim_unclean[qvwin].resize(len(ba_low))
+        vhprim_Cdsub[qvwin].resize(len(ba_low))
+        vhprim_clean[qvwin].resize(len(ba_low))
+        vhprim_uncleanclone[qvwin].resize(len(ba_low))
+        vhprim_Cdsubclone[qvwin].resize(len(ba_low))
+        vhprim_cleanclone[qvwin].resize(len(ba_low))
+        vhprim_yield[qvwin].resize(len(ba_low))
+
+        vhprim_unclean_rebinned[qvwin].resize(len(ba_low))
+        vhprim_Cdsub_rebinned[qvwin].resize(len(ba_low))
+        vhprim_clean_rebinned[qvwin].resize(len(ba_low))
+        vhprim_unclean_rebinnedclone[qvwin].resize(len(ba_low))
+        vhprim_Cdsub_rebinnedclone[qvwin].resize(len(ba_low))
+        vhprim_clean_rebinnedclone[qvwin].resize(len(ba_low))
+        vhprim_yield_rebinned[qvwin].resize(len(ba_low))
+
+        for barange in range(len(ba_low)):
+            vhprim_unclean[qvwin][barange].resize(len(vmultlow))
+            vhprim_Cdsub[qvwin][barange].resize(len(vmultlow))
+            vhprim_clean[qvwin][barange].resize(len(vmultlow))
+            vhprim_uncleanclone[qvwin][barange].resize(len(vmultlow))
+            vhprim_Cdsubclone[qvwin][barange].resize(len(vmultlow))
+            vhprim_cleanclone[qvwin][barange].resize(len(vmultlow))
+            vhprim_yield[qvwin][barange].resize(len(vmultlow))
+
+            vhprim_unclean_rebinned[qvwin][barange].resize(len(vmultlow))
+            vhprim_Cdsub_rebinned[qvwin][barange].resize(len(vmultlow))
+            vhprim_clean_rebinned[qvwin][barange].resize(len(vmultlow))
+            vhprim_unclean_rebinnedclone[qvwin][barange].resize(len(vmultlow))
+            vhprim_Cdsub_rebinnedclone[qvwin][barange].resize(len(vmultlow))
+            vhprim_clean_rebinnedclone[qvwin][barange].resize(len(vmultlow))
+            vhprim_yield_rebinned[qvwin][barange].resize(len(vmultlow))
+    c10000.cd()
+    c10000.cd()
+
+    # Make vector of canvas
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            for vmult in range(len(vmultlow)):
+                vhprim_unclean[qvwin][barange][vmult] = ROOT.TH1D()
+                vhprim_Cdsub[qvwin][barange][vmult] = ROOT.TH1D()
+                vhprim_clean[qvwin][barange][vmult] = ROOT.TH1D()
+                vhprim_uncleanclone[qvwin][barange][vmult] = ROOT.TH1D()
+                vhprim_Cdsubclone[qvwin][barange][vmult] = ROOT.TH1D()
+                vhprim_cleanclone[qvwin][barange][vmult] = ROOT.TH1D()
+                vhprim_yield[qvwin][barange][vmult] = ROOT.TH1D()
+
+                vhprim_unclean_rebinned[qvwin][barange][vmult] = ROOT.TH1D()
+                vhprim_Cdsub_rebinned[qvwin][barange][vmult] = ROOT.TH1D()
+                vhprim_clean_rebinned[qvwin][barange][vmult] = ROOT.TH1D()
+                vhprim_unclean_rebinnedclone[qvwin][barange][vmult] = ROOT.TH1D()
+                vhprim_Cdsub_rebinnedclone[qvwin][barange][vmult] = ROOT.TH1D()
+                vhprim_clean_rebinnedclone[qvwin][barange][vmult] = ROOT.TH1D()
+                vhprim_yield_rebinned[qvwin][barange][vmult] = ROOT.TH1D()
+
+
+        
+
+
+
+        
 
