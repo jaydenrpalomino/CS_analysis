@@ -1115,6 +1115,114 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
                         #print("******bincentvalraw =", i, ",", bincentvalraw * 1e6, ",", bincentvalraw, ", binlowedge =", EnAxisnew.GetBinLowEdge(i), ", binupedge =", EnAxisnew.GetBinUpEdge(i), ", qv low =", EsumAxisnew.FindBin(Cd114_low[qvwin]), ", qv high =", EsumAxisnew.FindBin(Cd114_high[qvwin]), ", qv + en low =", esumwinlow, ", qv + en high =", esumwinhigh)
 
 
+                    for j in range(esumwinlow, esumwinhigh + 1):
+                        totalbincontraw += hprim2D_unclean.GetBinContent(i, j)
+                        totalbinconterrorraw += hprim2D_unclean.GetBinError(i, j)
+                        
+                        totalbincontCdsub += hprim2D_Cdsub.GetBinContent(i, j)
+                        totalbinconterrorCdsub += hprim2D_Cdsub.GetBinError(i, j)
 
-        
+                        totalbincontclean += hprim2D_clean.GetBinContent(i, j)
+                        totalbinconterrorclean += hprim2D_clean.GetBinError(i, j)
+
+                    hprimraw_sum.SetBinContent(i, totalbincontraw)
+                    hprimraw_sum.SetBinError(i, totalbinconterrorraw)
+
+                    hprimcdsub_sum.SetBinContent(i, totalbincontCdsub)
+                    hprimcdsub_sum.SetBinError(i, totalbinconterrorCdsub)
+
+                    hprimclean_bbb.SetBinContent(i, totalbincontclean)
+                    hprimclean_bbb.SetBinError(i, totalbinconterrorclean)
+                #unclean
+                hprim1D_unclean = hprimraw_sum.Clone(Form("hprimraww_%d_%d_%d" % (qvwin, barange, vmult)))
+                hprim1D_unclean.SetNameTitle(Form("hprim_raw1D_%g_%g_MeV_%g_%g_MeV_%d_%d_mult" % (Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1)), Form("hprim_raw1D_%g_%g_MeV_%g_%g_MeV_%d_%d_mult" % (Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1)))
+                hprim1D_uncleanclone = hprimraw_sum.Clone(Form("hprimrawwclone_%d_%d_%d" % (qvwin, barange, vmult)))
+                hprim1D_uncleanclone.SetNameTitle(Form("hprim_raw1D_clone_%g_%g_MeV_q_val_%g_%g_MeV_Ba_range_%d_%d_mult" % (Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1)), Form("hprim_raw1D_clone_%g_%g_MeV_q_val_%g_%g_MeV_Ba_range_%d_%d_mult" % (Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1)))
+                vhprim_unclean[qvwin][barange][vmult] = hprim1D_unclean
+                vhprim_uncleanclone[qvwin][barange][vmult] = hprim1D_uncleanclone
+
+                #Cdsub       
+                hprim1D_Cdsub = hprimcdsub_sum.Clone(Form("hprimCdsubb_%d_%d_%d" % (qvwin, barange, vmult)))
+                hprim1D_Cdsub.SetNameTitle(Form("hprim_Cdsub1D_%g_%g_MeV_q_val_%g_%g_MeV_Ba_range_%d_%d_mult" % (Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1)), Form("hprim_Cdsub1D_%g_%g_MeV_q_val_%g_%g_MeV_Ba_range_%d_%d_mult" % (Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1)))
+                hprim1D_Cdsubclone = hprimcdsub_sum.Clone(Form("hprimCdsubbclone_%d_%d_%d" % (qvwin, barange, vmult)))
+                hprim1D_Cdsubclone.SetNameTitle(Form("hprim_Cdsub1D_clone_%g_%g_MeV_q_val_%g_%g_MeV_Ba_range_%d_%d_mult" % (Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1)), Form("hprim_Cdsub1D_clone_%g_%g_MeV_q_val_%g_%g_MeV_Ba_range_%d_%d_mult" % (Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1)))
+                vhprim_Cdsub[qvwin][barange][vmult] = hprim1D_Cdsub
+                vhprim_Cdsubclone[qvwin][barange][vmult] = hprim1D_Cdsubclone
+
+                #clean
+                hprim1D_clean = hprimclean_bbb.Clone(Form("hprim1D_cleann_%d_%d_%d" % (qvwin, barange, vmult)))
+                hprim1D_clean.SetNameTitle(Form("hprim_clean1D_%g_%g_MeV_q_val_%g_%g_MeV_Ba_range_%d_%d_mult" % (Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1)), Form("hprim_clean1D_%g_%g_MeV_q_val_%g_%g_MeV_Ba_range_%d_%d_mult" % (Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1)))
+                hprim1D_cleanclone = hprimclean_bbb.Clone(Form("hprim1D_cleannclone_%d_%d_%d" % (qvwin, barange, vmult)))
+                hprim1D_cleanclone.SetNameTitle(Form("hprim_clean1Dclone_%g_%g_MeV_q_val_%g_%g_MeV_Ba_range_%d_%d_mult" % (Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1)), Form("hprim_clean1D_%g_%g_MeV_q_val_%g_%g_MeV_Ba_range_%d_%d_mult" % (Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1)))
+                vhprim_clean[qvwin][barange][vmult] = hprim1D_clean
+                vhprim_cleanclone[qvwin][barange][vmult] = hprim1D_cleanclone
+                vhprim_yield[qvwin][barange][vmult] = hprim1D_clean
+    c10000.cd()
+
+    #secondaries
+    for i in range(len(hist3D_secondary)):
+        for qvwin in range(len(Cd114_low)):
+            for barange in range(len(ba_low)):
+                for vmult in range(len(vmultlow)):
+                    hsecondary3D = hist3D_secondary_orig[i].Clone(
+                        "hsecondary3D%d_%g_%g_MeV_%g_%g_MeV_%d_%d_mult" % (
+                            secondary[i], Cd114_low[qvwin], Cd114_high[qvwin],
+                            ba_low[barange], ba_high[barange], vmultlow[vmult]-1,
+                            vmulthigh[vmult]-1
+                        )
+                    )
+                    hsecondary3D.GetZaxis().SetRangeUser(0.0, 20.0)
+                    hsecondary3D.GetXaxis().SetRangeUser(0.005, 5e6)
+                    hsecondary3D.GetZaxis().SetRangeUser(
+                        vmultlow[vmult], vmulthigh[vmult]
+                    )
+                    hsecondary2D = hsecondary3D.Project3D("yx_%d" % secondary[i])
+                    hsecondary1D = hsecondary2D.ProjectionX(
+                        "hsecondary1D%d_%g_%g_MeV_%g_%g_MeV_%d_%d_mult" % (
+                            secondary[i], Cd114_low[qvwin], Cd114_high[qvwin],
+                            ba_low[barange], ba_high[barange], vmultlow[vmult]-1,
+                            vmulthigh[vmult]-1
+                        )
+                    )
+                    vsecondaryhists.append(hsecondary1D)
+    c10000.cd()
+
+    #compare unsubtracted for various qvalue windows, Ba ranges and multiplicities
+    #unclean primary: compare for various qvalue windows, Ba ranges and multiplicities 
+    colorval = 1
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            for vmult in range(len(vmultlow)):
+                if colorval == 5:
+                    colorval += 1  # skip yellow
+                vhprim_unclean[qvwin][barange][vmult].SetLineColor(colorval)
+                vhprim_unclean[qvwin][barange][vmult].SetLineWidth(2)
+                colorval += 1
+    colorval = 1
+    hcprim_raw.cd()
+    gPad.SetLogx()
+    gPad.SetLogy()
+
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            for vmult in range(len(vmultlow)):
+                if colorval == 1:
+                    vhprim_unclean[qvwin][barange][vmult].Draw("hist")
+                else:
+                    vhprim_unclean[qvwin][barange][vmult].Draw("hist same")
+                colorval += 1
+    colorval = 1
+    legend1 = TLegend(0.1, 0.7, 0.28, 0.9)
+
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            for vmult in range(len(vmultlow)):
+                if colorval == 5:
+                    colorval += 1  # skip yellow
+                legend1.AddEntry(vhprim_unclean[qvwin][barange][vmult], "vhprim_unclean_{}_{}_MeV_{}_{}_MeV_{}_{}_mult_{}".format(Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1, colorval), "l")
+                colorval += 1
+    legend1.Draw()
+
+    c10000.cd()
+    c10000.cd()
 
