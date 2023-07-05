@@ -1,6 +1,6 @@
 import ROOT
 import math
-from ROOT import TH1D, TH2D, TH3D, TCanvas, TFile, TGraph
+from ROOT import TH1D, TH2D, TH3D, TCanvas, TFile, TGraph, TLegend, gPad
 
 # convert En (eV) to TOF (ns)
 # TOF = sqrt((0.5 * massofneutron * DANCE_flightpath * DANCE_flightpath)/(En1 * speedoflight * speedoflight))*1e9;
@@ -659,7 +659,7 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
                                                            str(bincontenterr_sec_cal) + "\n")
                             """
 
-    #start indent
+    
     print()
 
     c10000.cd()
@@ -909,7 +909,7 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
     hprimary_beforesub2D = hprimary_beforesub.Project3D("yx_primunsub")
     hprimary_beforesub2D.SetNameTitle("hprimary_unsubtracted", "hprimary_unsubtracted")
     
-    hprimary_afterCdsub = ROOT.TH3D(hprimary_sub.GetName() + "_afterCdsub", hprimary_sub.GetTitle() + "_afterCdsub", hprimary_sub.GetNbinsX(), hprimary_sub.GetXaxis().GetXmin(), hprimary_sub.GetXaxis().GetXmax(), hprimary_sub.GetNbinsY(), hprimary_sub.GetYaxis().GetXmin(), hprimary_sub.GetYaxis().GetXmax(), hprimary_sub.GetNbinsZ(), hprimary_sub.GetZaxis().GetXmin(), hprimary_sub.GetZaxis().GetXmax())
+    hprimary_afterCdsub = TH3D(hprimary_sub.GetName() + "_afterCdsub", hprimary_sub.GetTitle() + "_afterCdsub", hprimary_sub.GetNbinsX(), hprimary_sub.GetXaxis().GetXmin(), hprimary_sub.GetXaxis().GetXmax(), hprimary_sub.GetNbinsY(), hprimary_sub.GetYaxis().GetXmin(), hprimary_sub.GetYaxis().GetXmax(), hprimary_sub.GetNbinsZ(), hprimary_sub.GetZaxis().GetXmin(), hprimary_sub.GetZaxis().GetXmax())
     hprimary_afterCdsub.SetXTitle(hprimary_sub.GetXaxis().GetTitle())
     hprimary_afterCdsub.SetYTitle(hprimary_sub.GetYaxis().GetTitle())
     hprimary_afterCdsub.SetZTitle(hprimary_sub.GetZaxis().GetTitle())
@@ -920,23 +920,43 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
     hprimary_afterCdsub2D = hprimary_afterCdsub.Project3D("yx_primCdsub")
     hprimary_afterCdsub2D.SetNameTitle("hprimary_allCdsub", "hprimary_allCdsub")
 
-    c10000 = ROOT.TCanvas("c10000", "Diagnostics", 800, 600)
+    c10000 = TCanvas("c10000", "Diagnostics", 800, 600)
     c10000.cd()
-    
-    TH3D *hprim3D_unclean, *hprim3D_Cdsub, *hprim3D_clean;
-    TH2D *hprim2D_unclean, *hprim2D_Cdsub, *hprim2D_clean;
-    TH1D *hprim1D_unclean, *hprim1D_Cdsub, *hprim1D_clean;
-    TH1D *hprim1D_uncleanclone, *hprim1D_Cdsubclone, *hprim1D_cleanclone;
-    TH3D *hsecondary3D;
-    TH2D *hsecondary2D;
-    TH1D *hsecondary1D;
 
-    vector<TH1D*> vsecondaryhists;
-    vector<vector<vector<TH1D*>>> vhprim_unclean, vhprim_uncleanclone, vhprim_Cdsub, vhprim_Cdsubclone, vhprim_clean, vhprim_cleanclone, vhprim_unclean_rebinned, vhprim_unclean_rebinnedclone, vhprim_Cdsub_rebinned, vhprim_Cdsub_rebinnedclone, vhprim_clean_rebinned, vhprim_clean_rebinnedclone;
+    hprim3D_unclean = TH3D()
+    hprim3D_Cdsub = TH3D()
+    hprim3D_clean = TH3D()
+    hprim2D_unclean = TH2D()
+    hprim2D_Cdsub = TH2D()
+    hprim2D_clean = TH2D()
+    hprim1D_unclean = TH1D()
+    hprim1D_Cdsub = TH1D()
+    hprim1D_clean = TH1D()
+    hprim1D_uncleanclone = TH1D()
+    hprim1D_Cdsubclone = TH1D()
+    hprim1D_cleanclone = TH1D()
+    hsecondary3D = TH3D()
+    hsecondary2D = TH2D()
+    hsecondary1D = TH1D()
 
-    // Create the canvas
-    TCanvas* canvas = new TCanvas("subtraction_checks", "Subtraction Checks", 800, 600);
-    canvas->Divide(2, 2);
+    vsecondaryhists = []
+    vhprim_unclean = []
+    vhprim_uncleanclone = []
+    vhprim_Cdsub = []
+    vhprim_Cdsubclone = []
+    vhprim_clean = []
+    vhprim_cleanclone = []
+    vhprim_unclean_rebinned = []
+    vhprim_unclean_rebinnedclone = []
+    vhprim_Cdsub_rebinned = []
+    vhprim_Cdsub_rebinnedclone = []
+    vhprim_clean_rebinned = []
+    vhprim_clean_rebinnedclone = []
+
+    # Create the canvas
+    canvas = TCanvas("subtraction_checks", "Subtraction Checks", 800, 600)
+    canvas.Divide(2, 2)
+
     #chat gpt said "adjust canvas division according to your needs"
     
     vhprim_unclean.resize(Cd114_low.size());
@@ -1328,4 +1348,623 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
                 vhprim_uncleanclone[qvwin][barange][vmult].Draw("hist")
                 vhprim_Cdsubclone[qvwin][barange][vmult].Draw("hist same")
                 vhprim_cleanclone[qvwin][barange][vmult].Draw("hist same")
+
+    c10000.cd()
+    c10000.cd()
+    
+    #choose temporal yield and compare to secondary to see how subtraction did
+    print("names of histograms for identification ...")
+
+    # get name of clean primaries
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            for vmult in range(len(vmultlow)):
+                print(qvwin, ",", barange, ",", vmult, ", name of prim hist =", vhprim_clean[qvwin][barange][vmult].GetName())
+
+    c10000.cd()
+    c10000.cd()
+
+    # all to 112
+    legend5 = TLegend(0.1, 0.7, 0.28, 0.9)
+
+    hcprim_comp_clean_to_112.cd()
+    gPad.SetLogx()
+    gPad.SetLogy()
+
+    vhprim_unclean[yieldqval][yieldbarange][yieldmult].SetLineColor(ROOT.kBlue)
+    vhprim_unclean[yieldqval][yieldbarange][yieldmult].SetLineWidth(2)
+    vhprim_Cdsub[yieldqval][yieldbarange][yieldmult].SetLineColor(ROOT.kGreen)
+    vhprim_Cdsub[yieldqval][yieldbarange][yieldmult].SetLineWidth(2)
+    vhprim_clean[yieldqval][yieldbarange][yieldmult].SetLineColor(ROOT.kBlack)
+    vhprim_clean[yieldqval][yieldbarange][yieldmult].SetLineWidth(2)
+    vsecondaryhists[3].SetLineColor(ROOT.kRed)
+    vsecondaryhists[3].SetLineWidth(2)
+
+    vhprim_unclean[yieldqval][yieldbarange][yieldmult].Draw("hist")
+    vhprim_Cdsub[yieldqval][yieldbarange][yieldmult].Draw("hist same")
+    vhprim_clean[yieldqval][yieldbarange][yieldmult].Draw("hist same")
+    vsecondaryhists[3].Draw("hist same")
+
+    legend5 = TLegend(0.1, 0.7, 0.28, 0.9)
+    legend5.AddEntry(vhprim_unclean[yieldqval][yieldbarange][yieldmult], "vhprim_unclean_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult", "l")
+    legend5.AddEntry(vhprim_Cdsub[yieldqval][yieldbarange][yieldmult], "vhprim_Cdsub_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult", "l")
+    legend5.AddEntry(vhprim_clean[yieldqval][yieldbarange][yieldmult], "vhprim_clean_temp_yield_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult", "l")
+    legend5.AddEntry(vsecondaryhists[3], "Cd112_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult", "l")
+    legend5.Draw()
+
+    gPad.Modified()
+    gPad.Update()
+
+    c10000.cd()
+    c10000.cd()
+    
+    # all to 113
+    legend6 = TLegend(0.1, 0.7, 0.28, 0.9)
+
+    hcprim_comp_clean_to_113.cd()
+    gPad.SetLogx()
+    gPad.SetLogy()
+
+    vsecondaryhists[13].SetLineColor(ROOT.kCyan)
+    vsecondaryhists[13].SetLineWidth(2)
+
+    vhprim_unclean[yieldqval][yieldbarange][yieldmult].Draw("hist")
+    vhprim_Cdsub[yieldqval][yieldbarange][yieldmult].Draw("hist same")
+    vhprim_clean[yieldqval][yieldbarange][yieldmult].Draw("hist same")
+    vsecondaryhists[13].Draw("hist same")
+
+    legend6.AddEntry(vhprim_unclean[yieldqval][yieldbarange][yieldmult], "vhprim_unclean_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult", "l")
+    legend6.AddEntry(vhprim_Cdsub[yieldqval][yieldbarange][yieldmult], "vhprim_Cdsub_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult", "l")
+    legend6.AddEntry(vhprim_clean[yieldqval][yieldbarange][yieldmult], "vhprim_clean_temp_yield_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult", "l")
+    legend6.AddEntry(vsecondaryhists[13], "Cd113_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult", "l")
+    legend6.Draw()
+
+    gPad.Modified()
+    gPad.Update()
+
+    c10000.cd()
+    c10000.cd()
+
+    # all to 112 and 113
+
+    legend7 = TLegend(0.1, 0.7, 0.28, 0.9)
+
+    hcprim_comp_clean_to_112_and_113.cd()
+    gPad.SetLogx()
+    gPad.SetLogy()
+
+
+    vhprim_unclean[yieldqval][yieldbarange][yieldmult].Draw("hist")
+    vhprim_Cdsub[yieldqval][yieldbarange][yieldmult].Draw("hist same")
+    vhprim_clean[yieldqval][yieldbarange][yieldmult].Draw("hist same")
+    vsecondaryhists[3].Draw("hist same")
+    vsecondaryhists[13].Draw("hist same")
+
+
+    legend7.AddEntry(vhprim_unclean[yieldqval][yieldbarange][yieldmult], "vhprim_unclean_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult", "l")
+    legend7.AddEntry(vhprim_Cdsub[yieldqval][yieldbarange][yieldmult], "vhprim_Cdsub_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult", "l")
+    legend7.AddEntry(vhprim_clean[yieldqval][yieldbarange][yieldmult], "vhprim_clean_temp_yield_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult", "l")
+    legend7.AddEntry(vsecondaryhists[3], "Cd112_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult", "l")
+    legend7.AddEntry(vsecondaryhists[13], "Cd113_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult", "l")
+    legend7.Draw()
+
+
+    c10000.cd()
+    c10000.cd()
+
+    #yield
+    htemp_yield.cd()
+    gPad.SetLogx()
+    gPad.SetLogy()
+
+    vhprim_clean[yieldqval][yieldbarange][yieldmult].Draw("hist")
+    gPad.Update()
+
+    c10000.cd()
+    c10000.cd()
+
+    # ***************Diagnostic plots for yield shape****************
+    # Check quality of bin by bin multiplicity scaling and subtraction to see the multiplicities to include in final esum
+
+    legend7a = TLegend(0.1, 0.7, 0.28, 0.9)
+
+    for barange in range(len(ba_low)):
+        hprimary_sub.GetXaxis().SetRangeUser(0.005, 5e6)
+        hprimary_sub.GetYaxis().SetRangeUser(0., 20.)
+        hprimary_sub.GetZaxis().SetRangeUser(0., 20.)
+        vprimary_histsbbb[barange].GetXaxis().SetRangeUser(0.005, 5e6)
+        vprimary_histsbbb[barange].GetYaxis().SetRangeUser(0., 20.)
+        vprimary_histsbbb[barange].GetZaxis().SetRangeUser(0., 20.)
+        vsecondary_histsbbb[barange].GetXaxis().SetRangeUser(0.005, 5e6)
+        vsecondary_histsbbb[barange].GetYaxis().SetRangeUser(0., 20.)
+        vsecondary_histsbbb[barange].GetZaxis().SetRangeUser(0., 20.)
+        for mult in range(hprimary_sub.GetNbinsZ()):
+            hprimary_sub.GetZaxis().SetRangeUser(mult, mult + 1)
+            vprimary_histsbbb[barange].GetZaxis().SetRangeUser(mult, mult + 1)
+            vsecondary_histsbbb[barange].GetZaxis().SetRangeUser(mult, mult + 1)
+            for Engate in range(len(vEnlow)):
+                if mult >= 2 and mult <= 7:
+                    subdiagnostics[barange][mult][Engate].cd()
+                    gPad.SetLogy()
+                    hprimary_sub.GetXaxis().SetRangeUser(Enlowbin[Engate], Enhighbin[Engate])
+                    vprimary_histsbbb[barange].GetXaxis().SetRangeUser(Enlowbin[Engate], Enhighbin[Engate])
+                    vsecondary_histsbbb[barange].GetXaxis().SetRangeUser(Enlowbin[Engate], Enhighbin[Engate])
+
+                    vprimbf[barange][mult][Engate] = hprimary_sub.Project3D(f"y_{barange}_{mult}_{Engate}")
+                    vprimbf[barange][mult][Engate].SetNameTitle(f"hprimary_bf_{ba_low[barange]}_{ba_high[barange]}_MeV_{mult}_{mult+1}_{vEnlow[Engate]}_{vEnhigh[Engate]}", f"hprimary_bf_{ba_low[barange]}_{ba_high[barange]}_MeV_{mult}_{mult+1}_{vEnlow[Engate]}_{vEnhigh[Engate]}")
+
+                    vprimaf[barange][mult][Engate] = vprimary_histsbbb[barange].Project3D(f"y_{barange}_{mult}_{Engate}")
+                    vprimaf[barange][mult][Engate].SetNameTitle(f"hprimary_af_{ba_low[barange]}_{ba_high[barange]}_MeV_{mult}_{mult+1}_{vEnlow[Engate]}_{vEnhigh[Engate]}", f"hprimary_af_{ba_low[barange]}_{ba_high[barange]}_MeV_{mult}_{mult+1}_{vEnlow[Engate]}_{vEnhigh[Engate]}")
+
+                    vpbscaled[barange][mult][Engate] = vsecondary_histsbbb[barange].Project3D(f"y_{barange}_{mult}_{Engate}")
+                    vpbscaled[barange][mult][Engate].SetNameTitle(f"hpbscaled_{ba_low[barange]}_{ba_high[barange]}_MeV_{mult}_{mult+1}_{vEnlow[Engate]}_{vEnhigh[Engate]}", f"hpbscaled_{ba_low[barange]}_{ba_high[barange]}_MeV_{mult}_{mult+1}_{vEnlow[Engate]}_{vEnhigh[Engate]}")
+
+                    vprimbf[barange][mult][Engate].SetLineColor(ROOT.kBlack)
+                    vprimbf[barange][mult][Engate].SetLineWidth(2)
+                    vprimaf[barange][mult][Engate].SetLineColor(ROOT.kBlue)
+                    vprimaf[barange][mult][Engate].SetLineWidth(2)
+                    vpbscaled[barange][mult][Engate].SetLineColor(ROOT.kGreen)
+                    vpbscaled[barange][mult][Engate].SetLineWidth(2)
+                    vpbscaled[barange][mult][Engate].SetTitle("; Esum [MeV]; Counts/100 keV")
+                    vpbscaled[barange][mult][Engate].GetXaxis().CenterTitle(True)
+                    vpbscaled[barange][mult][Engate].GetYaxis().CenterTitle(True)
+
+                    #draw unsubtracted, yield and scaled Pb
+                    vpbscaled[barange][mult][Engate].Draw("hist")
+                    vprimbf[barange][mult][Engate].Draw("histsame")
+                    vprimaf[barange][mult][Engate].Draw("histsame")
+    
+    c10000.cd()
+    c10000.cd()
+
+    #draw only yield
+    lyn1 = ROOT.TLine(4.0, 0.0, 10.0, 0.0)
+    lyn1.SetLineColor(ROOT.kRed)
+    lyn1.SetLineWidth(2)
+
+    for barange in range(len(ba_low)):
+        for mult in range(hprimary_sub.GetNbinsZ()):
+            for Engate in range(len(vEnlow)):
+                yielddiagnostics[barange][mult][Engate].cd()
+                vprimaf[barange][mult][Engate].GetXaxis().SetRangeUser(4, 10)
+                vprimaf[barange][mult][Engate].Draw("hists")
+                lyn1.Draw("same")
+                yielddiagnostics[barange][mult][Engate].Update()
+
+    c10000.cd()
+    c10000.cd()
+
+    #check the right bpd to use beyond 10 keV (checks done at 400 keV)
+    print("\n\n")
+    vrebinfactor = [1, 2, 4, 10, 20]
+    binsperdec = [200, 100, 50, 20, 10]
+    Energy1eV = 1.0
+    Energy10eV = 10.0
+    Energy100eV = 100.0
+    Energy400keV = 400000.0
+    Energy4eV = 4.0
+    Energy8eV = 8.0
+    Energy39eV = 39.0
+
+    c10000.cd()
+    c10000.cd()
+
+    # check the Esum shape/peak for the chosen bpd at 400 keV 
+    hprim3D_uncleanEsum = TH3D()
+    hprim3D_CdsubEsum = TH3D()
+    hprim3D_cleanEsum = TH3D()
+    hsecondaryPb3Dunscaled = TH3D()
+    hsecondaryPb3D = TH3D()
+
+    hprim2D_uncleanEsum = TH2D()
+    hprim2D_CdsubEsum = TH2D()
+    hprim2D_cleanEsum = TH2D()
+    hsecondaryPb2Dunscaled = TH2D()
+    hsecondaryPb2D = TH2D()
+
+    hprim1D_uncleanEsum = TH1D()
+    hprim1D_CdsubEsum = TH1D()
+    hprim1D_cleanEsum = TH1D()
+    hsecondaryPb1Dunscaled = TH1D()
+    hsecondaryPb1D = TH1D()
+    hprim1D_uncleanEsummid = TH1D()
+    hprim1D_CdsubEsummid = TH1D()
+    hprim1D_cleanEsummid = TH1D()
+    hsecondaryPb1Dunscaledmid = TH1D()
+    hsecondaryPb1Dmid = TH1D()
+    hprim1D_uncleanEsumhighlow = TH1D()
+    hprim1D_CdsubEsumhighlow = TH1D()
+    hprim1D_cleanEsumhighlow = TH1D()
+    hsecondaryPb1Dunscaledhighlow = TH1D()
+    hsecondaryPb1Dhighlow = TH1D()
+    hprim1D_uncleanEsumlow = TH1D()
+    hprim1D_CdsubEsumlow = TH1D()
+    hprim1D_cleanEsumlow = TH1D()
+    hsecondaryPb1Dunscaledlow = TH1D()
+    hsecondaryPb1Dlow = TH1D()
+
+    #vectors
+
+    vhprim_uncleanEsum = []
+    vhprim_CdsubEsum = []
+    vhprim_cleanEsum = []
+    vhsecPb_Esumunscaled = []
+    vhsecPb_Esumscaled = []
+    vhprim_uncleanEsummid = []
+    vhprim_CdsubEsummid = []
+    vhprim_cleanEsummid = []
+    vhsecPb_Esumunscaledmid = []
+    vhsecPb_Esumscaledmid = []
+    vhprim_uncleanEsumhighlow = []
+    vhprim_CdsubEsumhighlow = []
+    vhprim_cleanEsumhighlow = []
+    vhsecPb_Esumunscaledhighlow = []
+    vhsecPb_Esumscaledhighlow = []
+    vhprim_uncleanEsumlow = []
+    vhprim_CdsubEsumlow = []
+    vhprim_cleanEsumlow = []
+    vhsecPb_Esumunscaledlow = []
+    vhsecPb_Esumscaledlow = []
+
+    vrebinfactor = [1, 2, 4, 10, 20]
+
+    for _ in range(len(vrebinfactor)):
+        vhprim_uncleanEsum.append([])
+        vhprim_CdsubEsum.append([])
+        vhprim_cleanEsum.append([])
+        vhsecPb_Esumunscaled.append([])
+        vhsecPb_Esumscaled.append([])
+        vhprim_uncleanEsummid.append([])
+        vhprim_CdsubEsummid.append([])
+        vhprim_cleanEsummid.append([])
+        vhsecPb_Esumunscaledmid.append([])
+        vhsecPb_Esumscaledmid.append([])
+        vhprim_uncleanEsumhighlow.append([])
+        vhprim_CdsubEsumhighlow.append([])
+        vhprim_cleanEsumhighlow.append([])
+        vhsecPb_Esumunscaledhighlow.append([])
+        vhsecPb_Esumscaledhighlow.append([])
+        vhprim_uncleanEsumlow.append([])
+        vhprim_CdsubEsumlow.append([])
+        vhprim_cleanEsumlow.append([])
+        vhsecPb_Esumunscaledlow.append([])
+        vhsecPb_Esumscaledlow.append([])
+
+    for qvwin in range(len(vrebinfactor)):
+        vhprim_uncleanEsum[qvwin].resize(len(ba_low))
+        vhprim_CdsubEsum[qvwin].resize(len(ba_low))
+        vhprim_cleanEsum[qvwin].resize(len(ba_low))
+        vhsecPb_Esumunscaled[qvwin].resize(len(ba_low))
+        vhsecPb_Esumscaled[qvwin].resize(len(ba_low))
+        vhprim_uncleanEsummid[qvwin].resize(len(ba_low))
+        vhprim_CdsubEsummid[qvwin].resize(len(ba_low))
+        vhprim_cleanEsummid[qvwin].resize(len(ba_low))
+        vhsecPb_Esumunscaledmid[qvwin].resize(len(ba_low))
+        vhsecPb_Esumscaledmid[qvwin].resize(len(ba_low))
+        vhprim_uncleanEsumhighlow[qvwin].resize(len(ba_low))
+        vhprim_CdsubEsumhighlow[qvwin].resize(len(ba_low))
+        vhprim_cleanEsumhighlow[qvwin].resize(len(ba_low))
+        vhsecPb_Esumunscaledhighlow[qvwin].resize(len(ba_low))
+        vhsecPb_Esumscaledhighlow[qvwin].resize(len(ba_low))
+        vhprim_uncleanEsumlow[qvwin].resize(len(ba_low))
+        vhprim_CdsubEsumlow[qvwin].resize(len(ba_low))
+        vhprim_cleanEsumlow[qvwin].resize(len(ba_low))
+        vhsecPb_Esumunscaledlow[qvwin].resize(len(ba_low))
+        vhsecPb_Esumscaledlow[qvwin].resize(len(ba_low))
+
+        for barange in range(len(ba_low)):
+            vhprim_uncleanEsum[qvwin][barange].resize(len(vmultlow))
+            vhprim_CdsubEsum[qvwin][barange].resize(len(vmultlow))
+            vhprim_cleanEsum[qvwin][barange].resize(len(vmultlow))
+            vhsecPb_Esumunscaled[qvwin][barange].resize(len(vmultlow))
+            vhsecPb_Esumscaled[qvwin][barange].resize(len(vmultlow))
+            vhprim_uncleanEsummid[qvwin][barange].resize(len(vmultlow))
+            vhprim_CdsubEsummid[qvwin][barange].resize(len(vmultlow))
+            vhprim_cleanEsummid[qvwin][barange].resize(len(vmultlow))
+            vhsecPb_Esumunscaledmid[qvwin][barange].resize(len(vmultlow))
+            vhsecPb_Esumscaledmid[qvwin][barange].resize(len(vmultlow))
+            vhprim_uncleanEsumhighlow[qvwin][barange].resize(len(vmultlow))
+            vhprim_CdsubEsumhighlow[qvwin][barange].resize(len(vmultlow))
+            vhprim_cleanEsumhighlow[qvwin][barange].resize(len(vmultlow))
+            vhsecPb_Esumunscaledhighlow[qvwin][barange].resize(len(vmultlow))
+            vhsecPb_Esumscaledhighlow[qvwin][barange].resize(len(vmultlow))
+            vhprim_uncleanEsumlow[qvwin][barange].resize(len(vmultlow))
+            vhprim_CdsubEsumlow[qvwin][barange].resize(len(vmultlow))
+            vhprim_cleanEsumlow[qvwin][barange].resize(len(vmultlow))
+            vhsecPb_Esumunscaledlow[qvwin][barange].resize(len(vmultlow))
+            vhsecPb_Esumscaledlow[qvwin][barange].resize(len(vmultlow))
+
+
+    for qvwin in range(len(vrebinfactor)):
+        for barange in range(len(ba_low)):
+            for vmult in range(len(vmultlow)):
+                vhprim_uncleanEsum[qvwin][barange][vmult] = TH1D()
+                vhprim_CdsubEsum[qvwin][barange][vmult] = TH1D()
+                vhprim_cleanEsum[qvwin][barange][vmult] = TH1D()
+                vhsecPb_Esumunscaled[qvwin][barange][vmult] = TH1D()
+                vhsecPb_Esumscaled[qvwin][barange][vmult] = TH1D()
+                vhprim_uncleanEsummid[qvwin][barange][vmult] = TH1D()
+                vhprim_CdsubEsummid[qvwin][barange][vmult] = TH1D()
+                vhprim_cleanEsummid[qvwin][barange][vmult] = TH1D()
+                vhsecPb_Esumunscaledmid[qvwin][barange][vmult] = TH1D()
+                vhsecPb_Esumscaledmid[qvwin][barange][vmult] = TH1D()
+                vhprim_uncleanEsumhighlow[qvwin][barange][vmult] = TH1D()
+                vhprim_CdsubEsumhighlow[qvwin][barange][vmult] = TH1D()
+                vhprim_cleanEsumhighlow[qvwin][barange][vmult] = TH1D()
+                vhsecPb_Esumunscaledhighlow[qvwin][barange][vmult] = TH1D()
+                vhsecPb_Esumscaledhighlow[qvwin][barange][vmult] = TH1D()
+                vhprim_uncleanEsumlow[qvwin][barange][vmult] = TH1D()
+                vhprim_CdsubEsumlow[qvwin][barange][vmult] = TH1D()
+                vhprim_cleanEsumlow[qvwin][barange][vmult] = TH1D()
+                vhsecPb_Esumunscaledlow[qvwin][barange][vmult] = TH1D()
+                vhsecPb_Esumscaledlow[qvwin][barange][vmult] = TH1D()
+
+
+    c10000.cd()
+    c10000.cd()
+
+    #canvas
+    vecEsum_peak = [[TCanvas() for _ in range(len(ba_low))] for _ in range(len(vrebinfactor))]
+    vecEsum_peakhighmid = [[TCanvas() for _ in range(len(ba_low))] for _ in range(len(vrebinfactor))]
+    vecEsum_peakhighlow = [[TCanvas() for _ in range(len(ba_low))] for _ in range(len(vrebinfactor))]
+    vecEsum_peaklow = [[TCanvas() for _ in range(len(ba_low))] for _ in range(len(vrebinfactor))]
+
+    vecEsum_peak = [[TCanvas() for _ in range(len(ba_low))] for _ in range(len(vrebinfactor))]
+    vecEsum_peakhighmid = [[TCanvas() for _ in range(len(ba_low))] for _ in range(len(vrebinfactor))]
+    vecEsum_peakhighlow = [[TCanvas() for _ in range(len(ba_low))] for _ in range(len(vrebinfactor))]
+    vecEsum_peaklow = [[TCanvas() for _ in range(len(ba_low))] for _ in range(len(vrebinfactor))]
+
+    for qvwin in range(len(vrebinfactor)):
+        for barange in range(len(ba_low)):
+            hist3D_primEsumshape = hist3D_primary.Clone("hist3D_primEsumshape")
+            hist3D_primEsumshape.RebinX(vrebinfactor[qvwin])
+            Enaxisss = hist3D_primEsumshape.GetXaxis()
+            binat400keV = Enaxisss.FindBin(Energy400keV)
+            binat39eV = Enaxisss.FindBin(Energy39eV)
+            binat8eV = Enaxisss.FindBin(Energy8eV)
+            binat4eV = Enaxisss.FindBin(Energy4eV)
+
+            vecEsum_peak[qvwin][barange] = TCanvas(f"cvecEsum_peak_{binsperdec[qvwin]}_bpd_{Energy400keV}_eV_bin_{binat400keV}_{hist3D_primEsumshape.GetXaxis().GetBinLowEdge(binat400keV)}_{hist3D_primEsumshape.GetXaxis().GetBinUpEdge(binat400keV)}_eV_binwidth_{ba_low[barange]}_{ba_high[barange]}", f"cvecEsum_peak_{Energy400keV}_eV_bin_{binat400keV}_{hist3D_primEsumshape.GetXaxis().GetBinLowEdge(binat400keV)}_{hist3D_primEsumshape.GetXaxis().GetBinUpEdge(binat400keV)}_eV_binwidth_{ba_low[barange]}_{ba_high[barange]}")
+            vecEsum_peakhighmid[qvwin][barange] = TCanvas(f"cvecEsum_peakmid_{binsperdec[qvwin]}_bpd_{Energy39eV}_eV_bin_{binat39eV}_{hist3D_primEsumshape.GetXaxis().GetBinLowEdge(binat39eV)}_{hist3D_primEsumshape.GetXaxis().GetBinUpEdge(binat39eV)}_eV_binwidth_{ba_low[barange]}_{ba_high[barange]}", f"cvecEsum_peakmid_{Energy39eV}_eV_bin_{binat39eV}_{hist3D_primEsumshape.GetXaxis().GetBinLowEdge(binat39eV)}_{hist3D_primEsumshape.GetXaxis().GetBinUpEdge(binat39eV)}_eV_binwidth_{ba_low[barange]}_{ba_high[barange]}")
+            vecEsum_peakhighlow[qvwin][barange] = ROOT.TCanvas(f"cvecEsum_peakhighlow_{binsperdec[qvwin]}_bpd_{Energy8eV}_eV_bin_{binat8eV}_{hist3D_primEsumshape.GetXaxis().GetBinLowEdge(binat8eV)}_{hist3D_primEsumshape.GetXaxis().GetBinUpEdge(binat8eV)}_eV_binwidth_{ba_low[barange]}_{ba_high[barange]}",f"cvecEsumlow_peaklow_{Energy8eV}_eV_bin_{binat8eV}_{hist3D_primEsumshape.GetXaxis().GetBinLowEdge(binat8eV)}_{hist3D_primEsumshape.GetXaxis().GetBinUpEdge(binat4eV)}_eV_binwidth_{ba_low[barange]}_{ba_high[barange]}")
+            vecEsum_peaklow[qvwin][barange] = ROOT.TCanvas(f"cvecEsum_peaklow_{binsperdec[qvwin]}_bpd_{Energy4eV}_eV_bin_{binat4eV}_{hist3D_primEsumshape.GetXaxis().GetBinLowEdge(binat4eV)}_{hist3D_primEsumshape.GetXaxis().GetBinUpEdge(binat4eV)}_eV_binwidth_{ba_low[barange]}_{ba_high[barange]}",f"cvecEsumlow_peaklow_{Energy4eV}_eV_bin_{binat4eV}_{hist3D_primEsumshape.GetXaxis().GetBinLowEdge(binat4eV)}_{hist3D_primEsumshape.GetXaxis().GetBinUpEdge(binat4eV)}_eV_binwidth_{ba_low[barange]}_{ba_high[barange]}")
+
+
+    c10000.cd()
+    c10000.cd()
+
+    #(a lot of stuff was commented out in tutu's code here)
+    #(i left it out of this code)
+
+    #rebinned diagnostics
+    hprimraw_sum_rebinned = hprimary_rebinned.Project3D("x").Clone("hprimraw_sum_rebinned")
+    hprimcdsub_sum_rebinned = hprimary_rebinned.Project3D("x").Clone("hprimcdsub_sum_rebinned")
+    hprimclean_bbb_rebinned = hprimary_rebinned.Project3D("x").Clone("hprimclean_bbb_rebinned")
+
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            for vmult in range(len(vmultlow)):
+                hprim3D_unclean = hprimary_rebinned.Clone(f"hprim_raw_rebinned_{Cd114_low[qvwin]}_{Cd114_high[qvwin]}_MeV_{ba_low[barange]}_{ba_high[barange]}_{vmultlow[vmult]-1}_{vmulthigh[vmult]-1}")
+                hprim3D_unclean.GetZaxis().SetRangeUser(vmultlow[vmult], vmulthigh[vmult])
+                hprim2D_unclean = hprim3D_unclean.Project3D(f"yx_{qvwin}_{barange}_{vmult}_raw_rebinned")
+
+                hprim3D_Cdsub = hprimary_sub_rebinned.Clone(f"hprim_Cdsub_rebinned_{Cd114_low[qvwin]}_{Cd114_high[qvwin]}_MeV_{ba_low[barange]}_{ba_high[barange]}_{vmultlow[vmult]-1}_{vmulthigh[vmult]-1}")
+                hprim3D_Cdsub.GetZaxis().SetRangeUser(0.0, 20.0)
+                hprim3D_Cdsub.GetXaxis().SetRangeUser(0.005, 5e6)
+                hprim3D_Cdsub.GetZaxis().SetRangeUser(vmultlow[vmult], vmulthigh[vmult])
+                hprim2D_Cdsub = hprim3D_Cdsub.Project3D(f"yx_{qvwin}_{barange}_{vmult}_Cdsub_rebinned")
+
+                hprim3D_clean = vprimary_histsbbb_rebinned[barange].Clone(f"hprim_clean_rebinned_{Cd114_low[qvwin]}_{Cd114_high[qvwin]}_MeV_{ba_low[barange]}_{ba_high[barange]}_{vmultlow[vmult]-1}_{vmulthigh[vmult]-1}")
+                hprim3D_clean.GetZaxis().SetRangeUser(0.0, 20.0)
+                hprim3D_clean.GetXaxis().SetRangeUser(0.005, 5e6)
+                hprim3D_clean.GetZaxis().SetRangeUser(vmultlow[vmult], vmulthigh[vmult])
+                hprim2D_clean = hprim3D_clean.Project3D(f"yx_{qvwin}_{barange}_{vmult}_clean")
+                hprimraw_sum_rebinned.Reset()
+                hprimcdsub_sum_rebinned.Reset()
+                hprimclean_bbb_rebinned.Reset()
+
+                for i in range(hprimraw_sum_rebinned.GetNbinsX()):
+                    EsumAxisnew = hprim2D_unclean.GetYaxis()
+                    EnAxisnew = hprim2D_unclean.GetXaxis()
+                    bincentvalraw = hprim2D_unclean.GetXaxis().GetBinCenter(i)
+                    bincentvalraw /= 1e6
+                    totalbincontraw = 0.
+                    totalbinconterrorraw = 0.
+                    totalbincontCdsub = 0.
+                    totalbinconterrorCdsub = 0.
+                    totalbincontclean = 0.
+                    totalbinconterrorclean = 0.
+                    esumwinlow = EsumAxisnew.FindBin(Cd114_low[qvwin] + bincentvalraw)
+                    esumwinhigh = EsumAxisnew.FindBin(Cd114_high[qvwin] + bincentvalraw)
+                
+                    for j in range(esumwinlow, esumwinhigh + 1):
+                        totalbincontraw += hprim2D_unclean.GetBinContent(i, j)
+                        totalbinconterrorraw += hprim2D_unclean.GetBinError(i, j)
+
+                        totalbincontCdsub += hprim2D_Cdsub.GetBinContent(i, j)
+                        totalbinconterrorCdsub += hprim2D_Cdsub.GetBinError(i, j)
+
+                        totalbincontclean += hprim2D_clean.GetBinContent(i, j)
+                        totalbinconterrorclean += hprim2D_clean.GetBinError(i, j)
+                    hprimraw_sum_rebinned.SetBinContent(i, totalbincontraw)
+                    hprimraw_sum_rebinned.SetBinError(i, totalbinconterrorraw)
+
+                    hprimcdsub_sum_rebinned.SetBinContent(i, totalbincontCdsub)
+                    hprimcdsub_sum_rebinned.SetBinError(i, totalbinconterrorCdsub)
+
+                    hprimclean_bbb_rebinned.SetBinContent(i, totalbincontclean)
+                    hprimclean_bbb_rebinned.SetBinError(i, totalbinconterrorclean)
+                
+                #unclean
+                hprim1D_unclean = hprimraw_sum_rebinned.Clone("hprimraww_rebinned_{}_{}_{}".format(qvwin, barange, vmult))
+                hprim1D_unclean.SetNameTitle("hprim_raw1D_rebinned_{:.2f}_{:.2f}_MeV_q_val_{:.2f}_{:.2f}_MeV_Ba_range_{}_{}_mult".format(Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1), "hprim_raw1D_rebinned_{:.2f}_{:.2f}_MeV_q_val_{:.2f}_{:.2f}_MeV_Ba_range_{}_{}_mult".format(Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1))
+                hprim1D_uncleanclone = hprimraw_sum_rebinned.Clone("hprimrawwclone_rebinned_{}_{}_{}".format(qvwin, barange, vmult))
+                hprim1D_uncleanclone.SetNameTitle("hprim_raw1D_rebinned_{:.2f}_{:.2f}_MeV_q_val_{:.2f}_{:.2f}_MeV_Ba_range_{}_{}_mult".format(Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1), "hprim_raw1D_rebinned_{:.2f}_{:.2f}_MeV_q_val_{:.2f}_{:.2f}_MeV_Ba_range_{}_{}_mult".format(Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1))
+                vhprim_unclean_rebinned[qvwin][barange][vmult] = hprim1D_unclean
+                vhprim_unclean_rebinnedclone[qvwin][barange][vmult] = hprim1D_uncleanclone
+
+                #Cdsub
+                hprim1D_Cdsub = hprimcdsub_sum_rebinned.Clone("hprimCdsubb_rebinned_{}_{}_{}".format(qvwin, barange, vmult))
+                hprim1D_Cdsub.SetNameTitle("hprim_Cdsub1D_rebinned_{:.2f}_{:.2f}_MeV_q_val_{:.2f}_{:.2f}_MeV_Ba_range_{}_{}_mult".format(Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1), "hprim_Cdsub1D_rebinned_{:.2f}_{:.2f}_MeV_q_val_{:.2f}_{:.2f}_MeV_Ba_range_{}_{}_mult".format(Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1))
+                hprim1D_Cdsubclone = hprimcdsub_sum_rebinned.Clone("hprimCdsubbclone_rebinned_{}_{}_{}".format(qvwin, barange, vmult))
+                hprim1D_Cdsubclone.SetNameTitle("hprim_Cdsub1D_rebinnedclone_{:.2f}_{:.2f}_MeV_q_val_{:.2f}_{:.2f}_MeV_Ba_range_{}_{}_mult".format(Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1), "hprim_Cdsub1D_rebinnedclone_{:.2f}_{:.2f}_MeV_q_val_{:.2f}_{:.2f}_MeV_Ba_range_{}_{}_mult".format(Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1))
+                vhprim_Cdsub_rebinned[qvwin][barange][vmult] = hprim1D_Cdsub
+                vhprim_Cdsub_rebinnedclone[qvwin][barange][vmult] = hprim1D_Cdsubclone
+
+                #clean
+                hprim1D_clean = hprimclean_bbb_rebinned.Clone("hprim1D_cleann_rebinned_{}_{}_{}".format(qvwin, barange, vmult))
+                hprim1D_clean.SetNameTitle("hprim_clean1D_rebinned_{:.2f}_{:.2f}_MeV_q_val_{:.2f}_{:.2f}_MeV_Ba_range_{}_{}_mult".format(Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1), "hprim_clean1D_rebinned_{:.2f}_{:.2f}_MeV_q_val_{:.2f}_{:.2f}_MeV_Ba_range_{}_{}_mult".format(Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1))
+                hprim1D_cleanclone = hprimclean_bbb_rebinned.Clone("hprim1D_cleannclone_rebinned_{}_{}_{}".format(qvwin, barange, vmult))
+                hprim1D_cleanclone.SetNameTitle("hprim_clean1D_rebinnedclone_{:.2f}_{:.2f}_MeV_q_val_{:.2f}_{:.2f}_MeV_Ba_range_{}_{}_mult".format(Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1), "hprim_clean1D_rebinnedclone_{:.2f}_{:.2f}_MeV_q_val_{:.2f}_{:.2f}_MeV_Ba_range_{}_{}_mult".format(Cd114_low[qvwin], Cd114_high[qvwin], ba_low[barange], ba_high[barange], vmultlow[vmult]-1, vmulthigh[vmult]-1))
+                vhprim_clean_rebinned[qvwin][barange][vmult] = hprim1D_clean
+                vhprim_clean_rebinnedclone[qvwin][barange][vmult] = hprim1D_cleanclone
+                vhprim_yield_rebinned[qvwin][barange][vmult] = hprim1D_clean
+
+    # choose temporal yield and compare to secondary to see how subtraction did
+    print("names of rebinned histograms for identification ...")
+    # get name of clean primaries
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            for vmult in range(len(vmultlow)):
+                print(qvwin, ",", barange, ",", vmult, ", name of prim hist =", vhprim_clean_rebinned[qvwin][barange][vmult].GetName())
+
+    # yield rebinned
+    htemp_yield_rebinned = TCanvas("htemp_yield_rebinned", "htemp_yield_rebinned")
+    htemp_yield_rebinned.cd()
+    gPad.SetLogx()
+    gPad.SetLogy()
+    vhprim_clean_rebinned[yieldqval][yieldbarange][yieldmult].Draw("hist")
+    gPad.Update()
+
+    c10000.cd()
+    c10000.cd()
+
+    print("\n^^^^^^^^^^^ yield =", yieldqval, "element of qval window vector,", yieldbarange, "element of Ba range vector, and", yieldmult, "element of mult vector")
+
+    # pass 3D Pb208 histogram to norm_Au; currently not being used
+    kappacopy, kappacopy_uncertainty, numofatomsCd114, numofatomsCd114uncertainty = norm_Au(hsecondary_Pb208_Au)
+
+    # pass to main from norm_au
+    kappa = kappacopy
+    kappa_uncertainty = kappacopy_uncertainty
+    numofatoms_Cd114 = numofatomsCd114
+    numofatoms_Cd114uncertainty = numofatomsCd114uncertainty
+
+    # qvalue windows for primary
+    for qvwin in range(len(Cd114_low)):
+        Cd114qvaluewinlow.append(Cd114_low[qvwin])
+        Cd114qvaluewinhigh.append(Cd114_high[qvwin])
+
+    # Barium integration window for scatter subtraction
+    for barange in range(len(ba_low)):
+        Bariumrangelow.append(ba_low[barange])
+        Bariumrangehigh.append(ba_high[barange])
+
+    # multiplicity cuts
+    for vmult in range(len(vmultlow)):
+        Multcutlow.append(vmultlow[vmult])
+        Multcuthigh.append(vmulthigh[vmult])
+
+    # if yield is good, make a copy clean vector to be passed to main
+    # vhprim_yield, a 3D vector has been passed up
+    histofrawprim1D = hprimary.Project3D("x")
+    histofrawprim1D.SetNameTitle("histofrawprim1D", "histofrawprim1D")
+    histofyield = vhprim_clean[yieldqval][yieldbarange][yieldmult].Clone("histofyield")
+
+    # vhprim_yield_rebinned, a 3D vector has been passed up
+    histofrawprim1D_rebinned = hprimary_rebinned.Project3D("x")
+    histofrawprim1D_rebinned.SetNameTitle("histofrawprim1D_rebinned", "histofrawprim1D_rebinned")
+    histofyield_rebinned = vhprim_clean_rebinned[yieldqval][yieldbarange][yieldmult].Clone("histofyield_rebinned")
+
+    fileout.cd()
+
+    # before and after Cd-sub
+    hprimary_beforesub.Write()
+    hprimary_beforesub2D.Write()
+    hprimary_afterCdsub.Write()
+    hprimary_afterCdsub2D.Write()
+
+    # raw, cd-sub and yield spectra
+    hcprim_raw.Write()     # raw
+    hcprim_Cdsub.Write()   # Cd-sub
+    hcprim_clean.Write()   # yield
+
+    # compare chosen yield unsub, Cd-sub
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            vecprim_comp[qvwin][barange].Write()
+
+
+    # compare chosen yield unsub, Cd-sub and sec
+    hcprim_comp_clean_to_112.Write()
+    hcprim_comp_clean_to_113.Write()
+    hcprim_comp_clean_to_112_and_113.Write()
+    htemp_yield.Write()
+
+    # yield for the various q-value windows, Barium integration windows, and mult cuts
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            for vmult in range(len(vmultlow)):
+                vhprim_cleanclone[qvwin][barange][vmult].Write()
+
+
+    # yield/peak shape at specific En ranges
+    for barange in range(len(ba_low)):
+        for mult in range(hprimary_sub.GetNbinsZ()):
+            for Engate in range(len(vEnlow)):
+                if mult >= 2 and mult <= 7:
+                    subdiagnostics[barange][mult][Engate].Write()
+    
+    # yield/peak
+    for barange in range(len(ba_low)):
+        for mult in range(hprimary_sub.GetNbinsZ()):
+            for Engate in range(len(vEnlow)):
+                if mult >= 2 and mult <= 7:
+                    yielddiagnostics[barange][mult][Engate].Write()
+
+    # yield/peak shape after rebinning for high En
+    for qvwin in range(len(vrebinfactor)):
+        for barange in range(len(ba_low)):
+            vecEsum_peak[qvwin][barange].Write()
+
+    # yield/peak shape after rebinning for mid En
+    for qvwin in range(len(vrebinfactor)):
+        for barange in range(len(ba_low)):
+            vecEsum_peakhighmid[qvwin][barange].Write()
+
+    # yield/peak shape after rebinning for low En
+    for qvwin in range(len(vrebinfactor)):
+        for barange in range(len(ba_low)):
+            vecEsum_peakhighlow[qvwin][barange].Write()
+
+    # yield/peak shape after rebinning for low En
+    for qvwin in range(len(vrebinfactor)):
+        for barange in range(len(ba_low)):
+            vecEsum_peaklow[qvwin][barange].Write()
+
+    # rebinned histograms
+    hprimary_rebinned.Write()
+    hprimary_sub_rebinned.Write()
+    histofrawprim1D_rebinned.Write()
+    vhprim_clean_rebinned[yieldqval][yieldbarange][yieldmult].Write()
+    htemp_yield_rebinned.Write()
+
+    for qvwin in range(len(Cd114_low)):
+        for barange in range(len(ba_low)):
+            for vmult in range(len(vmultlow)):
+                vhprim_yield_rebinned[qvwin][barange][vmult].Write()
+                # vhprim_clean_rebinned[qvwin][barange][vmult].Write()
+
+    fileout.Write()
+
+
+
+
+
+
+
+
+
+
+
 

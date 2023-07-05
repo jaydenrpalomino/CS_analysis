@@ -615,7 +615,7 @@ void subtract3D(TH3D* &hist3D_primary, vector<TH3D*> &hist3D_secondary, int prim
 		if(std::isnan(prop_uncert_total)){
 		prop_uncert_total = 0;
 		}*/
-	      vprimary_histsbbb[barange]->SetBinContent(numofbinsx,numofbinsy,numofbinsz,prim_minus_sec);
+	vprimary_histsbbb[barange]->SetBinContent(numofbinsx,numofbinsy,numofbinsz,prim_minus_sec);
 	      vprimary_histsbbb[barange]->SetBinError(numofbinsx,numofbinsy,numofbinsz,prop_uncert_total);
 	      
 	      if(primbincont > 0 && numofbinsx <= 0  && numofbinsy <= 3){
@@ -625,9 +625,9 @@ void subtract3D(TH3D* &hist3D_primary, vector<TH3D*> &hist3D_secondary, int prim
 	      }
 	    }
 	  }
-	}
-	//vprimary_histsbbb[barange]->Add(vsecondary_histsbbb[barange],-1);
+	}//vprimary_histsbbb[barange]->Add(vsecondary_histsbbb[barange],-1);
 	cout << endl;
+	
 	
 	//errors after scatter (Pb) subtractraction ba_low
 	//ofstream output_file3;
