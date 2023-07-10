@@ -1,0 +1,15 @@
+Here I will keep track of everything I am doing and what I need to do.
+
+To do:
+first convert main.cpp to main.py
+edit main.cpp inside runfile.py to make it more general and clear about how the primary, secondary, and Pb files get into the system
+take out Pb and Ba stuff in subtract3D -- working in yieldsubtract.py now
+
+
+Notes of things I've done:
+changed primary to primaryisotope
+changed secondary to subisotope
+
+Questions:
+will there always be a scatter background element? 
+what is the 3D vector of yield and what are its inner, middle, and outer sizes. how to do in python?

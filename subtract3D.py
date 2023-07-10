@@ -383,6 +383,7 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
         secbinconterrorscaled_corr = 0
         prop_uncertainty = 0
 
+        #dont need this if statement if Pb is being subtracted in a different code
         if secondary[i] != 208:
             # print("*secondary is =", secondary[i])
             output_file = open(f"/data/lansce/analysis/yields/errortracking_before_{secondary[i]}Cd_sub.txt", "w")
