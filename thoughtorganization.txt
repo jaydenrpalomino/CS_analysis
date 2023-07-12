@@ -1,7 +1,9 @@
 Here I will keep track of everything I am doing and what I need to do.
 
 To do:
+need to add backgroundscatter to function parameters in protonscalers
 first convert main.cpp to main.py
+having to convert protonscalers() into python
 edit main.cpp inside runfile.py to make it more general and clear about how the primary, secondary, and Pb files get into the system
 take out Pb and Ba stuff in subtract3D -- working in yieldsubtract.py now
 
@@ -9,7 +11,16 @@ take out Pb and Ba stuff in subtract3D -- working in yieldsubtract.py now
 Notes of things I've done:
 changed primary to primaryisotope
 changed secondary to subisotope
+made protonscalers.py so that it doesn't matter what value primaryisotope or subisotope is
+as of now, the protonscalers only returns ratio which is primaryscaler/subisotopescaler. does not include backgrscat
+changing things in subtract that say 'sub' to 'subtract' so as not to confuse subtract with subordinate isotope
+everywhere that currently says primary is for cd 114
+when writing assay.txt, the author will need to pay attention to where the primary file goes. as of now, it is in row 0 (primary_assay = 0)
+
 
 Questions:
 will there always be a scatter background element? 
 what is the 3D vector of yield and what are its inner, middle, and outer sizes. how to do in python?
+when people use protonscalers, must they put in each startrun and endrun for each isotope?
+how to make it so the mass_primary_target (in yieldsubtract) does not have to be edited for every type of target but rather taken from a seperate information file
+does yield subtraction require qvalue or multiplicity stuff?

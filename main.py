@@ -51,19 +51,32 @@ def main():
     # Histograms
     
     primhist = primaryelement + str(primaryisotope) + "_En_Etot_Mcl"
+    primname = primaryelement + str(primaryisotope)
     primhist = ROOT.TH3D()
 
+
     subhist = []
+    #subhistname = []
+    subname=[]
     for i in range(len(subisotope)):
         subnaming = primaryelement + str(subisotope[i]) + "_En_Etot_Mcl"
         subhist.append(subnaming)
+        #subhistname.append(subnaming)
+        subnaming2 = primaryelement + str(subisotope[i])
+        subname.append(subnaming2)
+
     for i in range(len(subhist)):
         subhist[i]= ROOT.TH3D()
 
     backgscathist = []
+    #backgscathistname = []
+    backgscatname = []
     for i in range(len(backgroundscatter)):
         backgscatnaming = backgroundscatter[i] + "_En_Etot_Mcl"
         backgscathist.append(backgscatnaming)
+        #backgscathistname.append(backgscatnaming)
+        backgscatnaming2 = backgroundscatter[i]
+        backgscatname.append(backgscatnaming2)
     for i in range(len(backgscathist)):
          backgscathist[i] = ROOT.TH3D()
 
@@ -85,7 +98,7 @@ def main():
     for i in range(len(subisotope)):
         subfilenaming = primaryelement + str(subisotope[i]) + "_filepath"
         subfilepath.append(subfilenaming)
-        print(i, subfilenaming)
+        #print(i, subfilenaming)
 
     primfilepath = primaryelement + str(primaryisotope) + "_filepath"
 
@@ -93,7 +106,7 @@ def main():
     for i in range(len(backgroundscatter)):
         backgfilenaming = backgroundscatter[i] + "_filepath"
         backgscatfilepath.append(backgfilenaming)
-        print(i, backgfilenaming)
+        #print(i, backgfilenaming)
 
     #input filepath, when inputting the filepath, please realize the order of how each isotope was entered. to check, print(i,subfilenaming)
     primfilepath = "/data/lansce/analysis/summed_files/Sum_114Cd_all_2018_threshold_180keV.root"
@@ -103,7 +116,45 @@ def main():
     subfilepath[0] = "/data/lansce/analysis/summed_files/Sum_110Cd_all_2019.root"  # 10 ns CW
     backgscatfilepath[0] = "/data/lansce/analysis/summed_files/Sum_208Pb_all_2018_threshold_180keV.root"
 
-if __name__ == "__main__":
-        main()
+    primary_file = ROOT.TFile(primfilepath)
+    sub_file = []
+    for i in range(len(subisotope)):
+        sub_file_temp = ROOT.TFile(subfilepath[i])
+        sub_file.append(sub_file_temp)
+    
+    backgscat_file = []
+    for i in range(len(backgroundscatter)):
+        backgscat_file_temp = ROOT.TFile(backgscatfilepath[i])
+        backgscat_file.append(backgscat_file_temp)
+
+    # get primary 3d histogram
+    hist3D_primary = primary_file.Get("En_Etot_Mcl")
+    print("primary 3D histogram for", primname, "is loaded" )
+
+    # get sub and background scattering isotope 3d histograms
+    hist3D_sub = []
+    for i in range(len(subisotope)):
+        subhist[i] = sub_file[i].Get("En_Etot_Mcl")
+        hist3D_sub.append(subhist[i])
+        print("subordinate isotope 3D histogram for", subname[i], "is loaded" )
+    
+    hist3D_backgrscat = []
+    for i in range(len(backgroundscatter)):
+        backgscathist[i] = backgscat_file[i].Get("En_Etot_Mcl")
+        hist3D_backgrscat.append(backgscathist[i])
+        print("background scatter isotope 3D histogram for", backgscatname[i], "is loaded" )
+
+    print("Beginning Analysis")
+
+    threshold_runs = []
+    ratios = []
+
+    #uses protonscalers()  function
+    for i in range(len(subisotope)):
+        ratios.append(protonscalers(primaryisotope, subisotope[i]))
+    
+
+
+    
 
     

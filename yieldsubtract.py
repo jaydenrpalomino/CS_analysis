@@ -14,43 +14,43 @@ def En22tof(En1):
 def tof22En(tof1):
     return (0.5 * 939.565379e6 * 20.234 * 20.234)/((tof1)/1e9)/((tof1)/1e9)/(2.99792458e8 * 2.99792458e8)
 
-def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, normfactors, histofyield, vhprim_yield, histofrawprim1D, histofyield_rebinned, vhprim_yield_rebinned, histofrawprim1D_rebinned, kappa, kappa_uncertainty, numofatoms_Cd114, numofatoms_Cd114uncertainty, Cd114qvaluewinlow, Cd114qvaluewinhigh, Bariumrangelow, Bariumrangehigh, Multcutlow, Multcuthigh):
-    
+def subtract3D(hist3D_primary, hist3D_subisitope, primaryisotope, subisotope, ratios, normfactors, histofyield, vhprim_yield, histofrawprim1D, histofyield_rebinned, vhprim_yield_rebinned, histofrawprim1D_rebinned, kappa, kappa_uncertainty, numofatoms_Cd114, numofatoms_Cd114uncertainty, Cd114qvaluewinlow, Cd114qvaluewinhigh, Bariumrangelow, Bariumrangehigh, Multcutlow, Multcuthigh):
+
     #output file path
     fileout = TFile("/data/lansce/analysis/yields/hCd114_all_jr2514.root", "RECREATE")
     
     #define histograms
     hprimary = TH3D()
-    hprimary_sub = TH3D()
+    hprimary_subtract = TH3D()
     hsecondary_Pb208_Au = TH3D()
     hsecondary_Pb208_Au_rebinned = TH3D()
     hprimaryn = TH3D()
     hscalefactors = TH3D()
     hprimary_rebinned = TH3D()
-    hprimary_sub_rebinned = TH3D()
+    hprimary_subtract_rebinned = TH3D()
     hprimary_yx = TH2D()
-    hprimary_sub_yx = TH2D()
-    hsecondary_yx = TH2D()
+    hprimary_subtract_yx = TH2D()
+    hsubisotope_yx = TH2D()
     hprimary_yx_projx = TH1D()
     hprimary_yx_projy = TH1D()
-    hprimary_sub_yx_projx = TH1D()
-    hprimary_sub_yx_projy = TH1D()
-    hsecondary_yx_projx = TH1D()
-    hsecondary_yx_projy = TH1D()
-    hsecondary_112_yx_projx = TH1D()
-    hsecondary_113_yx_projx = TH1D()
+    hprimary_subtract_yx_projx = TH1D()
+    hprimary_subtract_yx_projy = TH1D()
+    hsubisotope_yx_projx = TH1D()
+    hsubisotope_yx_projy = TH1D()
+    hsubisotope_112_yx_projx = TH1D()
+    hsubisotope_113_yx_projx = TH1D()
     
     #define vectors
     vprimary_hists = []
-    vsecondary_hists = []
+    vsubisotope_hists = []
     vprimary_histsbbb = []
-    hist3D_secondary_orig = []
-    vsecondary_histsbbb = []
+    hist3D_subisotope_orig = []
+    vsubisotope_histsbbb = []
     vscalefactors = []
 
-    secondary2D = []
-    secondary1D_projx = []
-    secondary1D_projy = []
+    subisitope2D = []
+    subisotope1D_projx = []
+    subisotope1D_projy = []
     vprimary_bfPb = []
     vprimary_afPb = []
     vpb_scaled = []
@@ -58,20 +58,21 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
     c10000 = TCanvas() #for changing canvas paths
     
     #target props (in mg)
-    mass_Cd114_target = 98.0
-    err_mass_Cd114_target = 0.1
-    err_mass_sec = 0.1
-    mass_sec_targets = [95.7, 10.7, 16.3]
+    mass_primary_target = 98.0 #Cd114
+    err_mass_primary_target = 0.1
+    err_mass_subisotope = 0.1
+    mass_subisotope_targets = [95.7, 10.7, 16.3]
     
     #q value windows
-    Cd114_low = [4.4, 4.4, 5.1, 5.1, 5.2]
-    Cd114_high = [6.9, 7.2, 6.9, 7.2, 7.2]
-    Cd114lowbin = []
-    Cd114highbin = []
+    primary_low = [4.4, 4.4, 5.1, 5.1, 5.2]
+    primary_high = [6.9, 7.2, 6.9, 7.2, 7.2]
+    primarylowbin = []
+    primaryhighbin = []
     
+    #dont need barium stuff, so commenting out
     #Ba integration ranges
-    ba_low = [7.50, 7.50, 7.50]
-    ba_high = [8.50, 9.00, 9.50]
+    #ba_low = [7.50, 7.50, 7.50]
+    #ba_high = [8.50, 9.00, 9.50]
     
     #vector of multiplicities; mult range for diagnostic and yield determination (list is bin numbers: bin3 corresponds to multiplicity 2)
     vmultlow = [3, 3]
@@ -79,7 +80,7 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
     
     #yield params
     yieldqval = 3
-    yieldbarange = 2
+    #yieldbarange = 2
     yieldmult = 1
     
     checkbins = [661, 756, 842, 910, 1160, 1515] #bin numbers at which scaling factors are checked
@@ -88,17 +89,17 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
     Enlowbin = []
     Enhighbin = []
 
-    #get histogram to be subtracted; hprimary is to be used as a check of subtractions and secondary hists
+    #get histogram to be subtracted; hprimary is to be used as a check of subtractions and subisitope hists
     lowenfactor = 1
     hprimary = hist3D_primary.Clone("hprimary")
     hprimary.RebinX(lowenfactor)
-    hprimary_sub = hist3D_primary.Clone("hprimary_sub")
-    hprimary_sub.RebinX(lowenfactor)
+    hprimary_subtract = hist3D_primary.Clone("hprimary_subtract")
+    hprimary_subtract.RebinX(lowenfactor)
     
-    for i in range(len(secondary)):
-        hsec3D_orig = hist3D_secondary[i].Clone(f"hsec3D_orig_{i}")
-        hsec3D_orig.RebinX(lowenfactor)
-        hist3D_secondary_orig.append(hsec3D_orig)
+    for i in range(len(subisotope)):
+        hsubisotope3D_orig = hist3D_subisitope[i].Clone(f"hsec3D_orig_{i}")
+        hsubisotope3D_orig.RebinX(lowenfactor)
+        hist3D_subisotope_orig.append(hsubisotope3D_orig)
         
     #hist for axes setting
     #hprimaryn = (TH3D*)hist3D_primary->Clone("hprimarynn");   #set axis and vector sizes
@@ -107,97 +108,26 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
     EsumAxis = hprimaryn.GetYaxis()
     MultAxis = hprimaryn.GetZaxis()
     
-    #Cd114 window bins
-    for qvwindow in range(len(Cd114_low)):
-        Cd114lowbin.append(EsumAxis.FindBin(Cd114_low[qvwindow]))
-        Cd114highbin.append(EsumAxis.FindBin(Cd114_high[qvwindow]))
+    #primary window bins
+    for qvwindow in range(len(primary_low)):
+        primarylowbin.append(EsumAxis.FindBin(primary_low[qvwindow]))
+        primaryhighbin.append(EsumAxis.FindBin(primary_high[qvwindow]))
 
     #En gates over which scatter subtraction is checked
     for Engate in range(len(vEnlow)):
         Enlowbin.append(EnAxis.FindBin(vEnlow[Engate]))
         Enhighbin.append(EnAxis.FindBin(vEnhigh[Engate]))
     
-    #2d vector for checking scale factor as a function of mult
-    vgraph = [[TGraph() for _ in range(len(checkbins))] for _ in range(len(ba_low))]
-    vscalefactorsgraphs = [[TCanvas() for _ in range(len(checkbins))] for _ in range(len(ba_low))]
-    
-    for barange in range(len(ba_low)):
-        for binnum in range(len(checkbins)):
-            vgraph[barange][binnum] = TGraph()
-            vgraph[barange][binnum].SetNameTitle(f"tgraph_{ba_low[barange]}_{ba_high[barange]}_MeV_{checkbins[binnum]}_bin", f"Esum_{ba_low[barange]}_{ba_high[barange]}_MeV_{checkbins[binnum]}")
-            vgraph[barange][binnum].GetXaxis().SetTitle("Multiplicity")
-            vgraph[barange][binnum].GetYaxis().SetTitle("Scale Factor")
-            vgraph[barange][binnum].GetXaxis().CenterTitle(True)
-            vgraph[barange][binnum].GetYaxis().CenterTitle(True)
 
-            vscalefactorsgraphs[barange][binnum] = TCanvas(f"ctgraph_{ba_low[barange]}_{ba_high[barange]}_MeV_{checkbins[binnum]}", f"Esum_{ba_low[barange]}_{ba_high[barange]}_MeV_{checkbins[binnum]}_bin")
-    
-    #3d vector of 1d hists and canvas for checking subtraction check
-    vprimbf = [[[TH1D() for _ in range(len(Cd114_low))] for _ in range(len(Cd114_high))] for _ in range(len(ba_low))]
-    vprimaf = [[[TH1D() for _ in range(len(Cd114_low))] for _ in range(len(Cd114_high))] for _ in range(len(ba_low))]
-    vpbscaled = [[[TH1D() for _ in range(len(Cd114_low))] for _ in range(len(Cd114_high))] for _ in range(len(ba_low))]
-    subdiagnostics = [[[TCanvas() for _ in range(len(vEnlow))] for _ in range(hprimaryn.GetNbinsZ())] for _ in range(len(ba_low))]
-    yielddiagnostics = [[[TCanvas() for _ in range(len(vEnlow))] for _ in range(hprimaryn.GetNbinsZ())] for _ in range(len(ba_low))]
-
-    for barange in range(len(ba_low)):
-        vprimbf[barange].resize(hprimaryn.GetNbinsZ())
-        vprimaf[barange].resize(hprimaryn.GetNbinsZ())
-        vpbscaled[barange].resize(hprimaryn.GetNbinsZ())
-        for mult in range(hprimaryn.GetNbinsZ()):
-            vprimbf[barange][mult].resize(len(vEnlow))
-            vprimaf[barange][mult].resize(len(vEnlow))
-            vpbscaled[barange][mult].resize(len(vEnlow))
-    
-    #constructing individual 1d hist
-    for barange in range(len(ba_low)):
-        for mult in range(hprimaryn.GetNbinsZ()):
-            for Engate in range(len(vEnlow)):
-                vprimbf[barange][mult][Engate] = TH1D()
-                vprimaf[barange][mult][Engate] = TH1D()
-                vpbscaled[barange][mult][Engate] = TH1D()
-                subdiagnostics[barange][mult][Engate] = TCanvas(
-                    "subdiag_{:.1f}_{:.1f}_MeV_{}_{}_mult_{:.3f}_{:.3f}_eV".format(
-                        ba_low[barange], ba_high[barange], mult, mult + 1,
-                        vEnlow[Engate], vEnhigh[Engate]
-                    ),
-                    "subdiag_{:.1f}_{:.1f}_MeV_{}_{}_mult_{:.3f}_{:.3f}_eV".format(
-                        ba_low[barange], ba_high[barange], mult, mult + 1,
-                        vEnlow[Engate], vEnhigh[Engate]
-                    )
-                )
-                yielddiagnostics[barange][mult][Engate] = TCanvas(
-                    "yield_{:.1f}_{:.1f}_MeV_{}_{}_mult_{:.3f}_{:.3f}_eV".format(
-                        ba_low[barange], ba_high[barange], mult, mult + 1,
-                        vEnlow[Engate], vEnhigh[Engate]
-                    ),
-                    "yield_{:.1f}_{:.1f}_MeV_{}_{}_mult_{:.3f}_{:.3f}_eV".format(
-                        ba_low[barange], ba_high[barange], mult, mult + 1,
-                        vEnlow[Engate], vEnhigh[Engate]
-                    )
-                )
-                
-    #vector for slide show
-    vprimaf_slides = [] #for slides
-    vprimaf_slides.resize(len(ba_low))
-    for barange in range(len(ba_low)):
-        vprimaf_slides[barange].resize(hprimaryn.GetNbinsZ())
-        for mult in range(hprimaryn.GetNbinsZ()):
-            vprimaf_slides[barange][mult].resize(hprimaryn.GetNbinsX())
-            
-    #constructing individual 1d hist
-    for barange in range(len(ba_low)):
-        for mult in range(hprimaryn.GetNbinsZ()):
-            for Engate in range(hprimaryn.GetNbinsX()):
-                vprimaf_slides[barange][mult][Engate] = TH1D()
     
     print("\n")
     #Output file path
     #fileout = ROOT.TFile("/data/lansce/analysis/yields/hCd114_all.root", "RECREATE")
     print("\n******************** SUBTRACTING CONTAMINANTS TO GET YIELD *************************\n")
     
-    #read assay info for Cd isotopes via assay.txt
-    row = 8
-    column = 8
+    #read assay info for Cd isotopes via assay.txt, not including Pb208 in the assay(jr2514)
+    row = 7
+    column = 7
     assay = [[0.0] * column for _ in range(row)]
     # in assay_all.txt
     # lines: line 1 = Cd114 line 2 = Cd113 line 3 = Cd112 line 4 = Cd111 line 5 = Cd110 line 6 = Cd108 line 7 = Cd106 line 8 = Pb208
@@ -215,90 +145,50 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
                 assay_error[i][j] = float(assay_error_file.readline().strip())
                 # print(assay_error[i][j])
                 
-    #assignment of assay lines to the input primary and secondary isotopes
+    #assignment of assay lines to the input primary and subisotope isotopes
     #we will be accessing the relevant info with the assay[][] array via:
-    #assay[primary_assay][secondary_assay[i]]
-    primary_assay = -1
-    secondary_assay = []
-    if primary == 114:
-        primary_assay = 0
-    elif primary == 113:
-        primary_assay = 1
-    elif primary == 112:
-        primary_assay = 2
-    elif primary == 111:
-        primary_assay = 3
-    elif primary == 110:
-        primary_assay = 4
-    else:
-        primary_assay = 5
-        
-    for i in range(len(secondary)):
-        if secondary[i] == 114:
-            secondary_assay.append(0)
-        elif secondary[i] == 113:
-            secondary_assay.append(1)
-        elif secondary[i] == 112:
-            secondary_assay.append(2)
-        elif secondary[i] == 111:
-            secondary_assay.append(3)
-        elif secondary[i] == 110:
-            secondary_assay.append(4)
-        elif secondary[i] == 108:
-            secondary_assay.append(5)
-        elif secondary[i] == 106:
-            secondary_assay.append(6)
-        elif secondary[i] == 208:
-            secondary_assay.append(7)
+    #assay[primary_assay][subisotope_assay[i]]
+    
+    primary_assay = 0
+
+    subisotope_assay = []
+    for i in range(1, column):
+        subisotope_assay.append(i)
 
     #mass of targets
-    primary_mass = 0.0
-    secondary_mass = []
-    if primary == 114:
-        primary_mass = 98.0
-    elif primary == 113:
-        primary_mass = 10.7
-    elif primary == 112:
-        primary_mass = 95.7
-    elif primary == 111:
-        primary_mass = 95.8
-    elif primary == 110:
-        primary_mass = 96.4
-    else:
-        print("Invalid primary nucleus!!! Currently we support 114, 113, or 112")
-        exit(1)
+    primary_targmass = 98.0 #Cd114
 
-    for i in range(len(secondary)):
-        if secondary[i] == 114:
-            secondary_mass.append(98.0)
-        elif secondary[i] == 113:
-            secondary_mass.append(10.7)
-        elif secondary[i] == 112:
-            secondary_mass.append(95.7)
-        elif secondary[i] == 111:
-            secondary_mass.append(95.8)
-        elif secondary[i] == 110:
-            secondary_mass.append(96.4)
-        elif secondary[i] == 108:
-            secondary_mass.append(0.0)
-        elif secondary[i] == 106:
-            secondary_mass.append(0.0)
-        elif secondary[i] == 208:
-            secondary_mass.append(158.2)
+    subisotope_targmass = []
+    for i in range(1,column): #range(1,column) because column 0 is occupied by primary
+        subisomass = "subisotope" + str(i) + "_targmass"
+        subisotope_targmass.append(subisomass)
+        #subisotope depends on the column it is located in
+                                  #column 0 -- Cd114 primary
+    subisotope_targmass[0] = 10.7 #column 1 -- Cd113
+    subisotope_targmass[1] = 95.7 #column 2 -- Cd112
+    subisotope_targmass[2] = 95.8 #column 3 -- Cd111
+    subisotope_targmass[3] = 96.4 #column 4 -- Cd110
+    subisotope_targmass[4] = 0.0  #column 5 -- Cd108
+    subisotope_targmass[5] = 0.0  #column 6 -- Cd106
+    
+ 
+
+    #if secondary[i] == 208:
+        #secondary_mass.append(158.2)
             
     #Relative atomic masses of Cd isotopes: published by M. Wang, G. Audi, A.H. Wapstra, F.G. Kondev, M. MacCormick, X. Xu, and B. Pfeiffer in The AME2012 Atomic Mass Evaluation
     primary_molar_mass = 0.0
     secondary_molar_mass = []
 
-    if primary == 114:
+    if primaryisotope == 114:
         primary_molar_mass = 113.90336509
-    elif primary == 113:
+    elif primaryisotope == 113:
         primary_molar_mass = 112.90440813
-    elif primary == 112:
+    elif primaryisotope == 112:
         primary_molar_mass = 111.90276287
-    elif primary == 111:
+    elif primaryisotope == 111:
         primary_molar_mass = 110.90418287
-    elif primary == 110:
+    elif primaryisotope == 110:
         primary_molar_mass = 109.90300661
 
     for i in range(len(secondary)):
@@ -325,13 +215,13 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
     # the second element of ratios will be primary/secondary[1], ...
     # Ratios of proton scalers
     for i in range(len(ratios)):
-        print(f"ratio of proton scalers {primary}/{secondary[i]} = {ratios[i]}")
+        print(f"ratio of proton scalers {primaryisotope}/{secondary[i]} = {ratios[i]}")
 
     # Normalize secondary isotopes to primary and subtract using calculated scale factor
     for i in range(len(ratios)):
         Scalefactor = 0.0
         print("check on scale factors:")
-        print(f"primary = {primary}, primary_assay = {primary_assay}")
+        print(f"primary = {primaryisotope}, primary_assay = {primary_assay}")
         print(f"secondary[{i}] = {secondary[i]}, secondary_assay[{i}] = {secondary_assay[i]}")
     
         #*** calculate scale factor from proton scalers and target compositions and masses
@@ -360,18 +250,18 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
         print(f"Scalefactor for bin uncertainty = {ScalefactorforbinUncertainty}%\n")
     
         #*** call sumw2()
-        hprimary_sub.Sumw2()
+        hprimary_subtract.Sumw2()
         hist3D_secondary_orig[i].Sumw2()
 
         #*** check the errors before Cd scaling and subtractions
         output_file = open("output_file.txt", "w")
         output_file2 = open("output_file2.txt", "w")
 
-        hprim_con_n_Err = ROOT.TH3D(f"hprim_con_n_Err_sub_{secondary[i]}", f"hprim_con_n_Err_sub_{secondary[i]}", hprimary_sub.GetNbinsX(), 0.005, 5e6, hprimary_sub.GetNbinsY(), 0, 20, hprimary_sub.GetNbinsZ(), 0, 20)
+        hprim_con_n_Err = ROOT.TH3D(f"hprim_con_n_Err_subtract_{secondary[i]}", f"hprim_con_n_Err_subtract_{secondary[i]}", hprimary_subtract.GetNbinsX(), 0.005, 5e6, hprimary_subtract.GetNbinsY(), 0, 20, hprimary_subtract.GetNbinsZ(), 0, 20)
         hprim_con_n_Err.Reset()
-        hsec_con_n_Err_unsc = ROOT.TH3D(f"hsec_con_n_Err_unsc_{secondary[i]}", f"hsec_con_n_Err_unsc_{secondary[i]}", hprimary_sub.GetNbinsX(), 0.005, 5e6, hprimary_sub.GetNbinsY(), 0, 20, hprimary_sub.GetNbinsZ(), 0, 20)
+        hsec_con_n_Err_unsc = ROOT.TH3D(f"hsec_con_n_Err_unsc_{secondary[i]}", f"hsec_con_n_Err_unsc_{secondary[i]}", hprimary_subtract.GetNbinsX(), 0.005, 5e6, hprimary_subtract.GetNbinsY(), 0, 20, hprimary_subtract.GetNbinsZ(), 0, 20)
         hsec_con_n_Err_unsc.Reset()
-        hsec_con_n_Err_scaled = ROOT.TH3D(f"hsec_con_n_Err_scaled_{secondary[i]}", f"hsec_con_n_Err_scaled_{secondary[i]}", hprimary_sub.GetNbinsX(), 0.005, 5e6, hprimary_sub.GetNbinsY(), 0, 20, hprimary_sub.GetNbinsZ(), 0, 20)
+        hsec_con_n_Err_scaled = ROOT.TH3D(f"hsec_con_n_Err_scaled_{secondary[i]}", f"hsec_con_n_Err_scaled_{secondary[i]}", hprimary_subtract.GetNbinsX(), 0.005, 5e6, hprimary_subtract.GetNbinsY(), 0, 20, hprimary_subtract.GetNbinsZ(), 0, 20)
         hsec_con_n_Err_scaled.Reset()
 
         primbincontraw = 0
@@ -386,13 +276,13 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
         #dont need this if statement if Pb is being subtracted in a different code
         if secondary[i] != 208:
             # print("*secondary is =", secondary[i])
-            output_file = open(f"/data/lansce/analysis/yields/errortracking_before_{secondary[i]}Cd_sub.txt", "w")
-            output_file2 = open(f"/data/lansce/analysis/yields/errortracking_after_{secondary[i]}Cd_sub.txt", "w")
-            for numofbinsx in range(hprimary_sub.GetNbinsX()):
-                for numofbinsy in range(hprimary_sub.GetNbinsY()):
-                    for numofbinsz in range(hprimary_sub.GetNbinsZ()):
-                        primbincontraw = hprimary_sub.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        primbinconterrorraw = hprimary_sub.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+            output_file = open(f"/data/lansce/analysis/yields/errortracking_before_{secondary[i]}Cd_subtract.txt", "w")
+            output_file2 = open(f"/data/lansce/analysis/yields/errortracking_after_{secondary[i]}Cd_subtract.txt", "w")
+            for numofbinsx in range(hprimary_subtract.GetNbinsX()):
+                for numofbinsy in range(hprimary_subtract.GetNbinsY()):
+                    for numofbinsz in range(hprimary_subtract.GetNbinsZ()):
+                        primbincontraw = hprimary_subtract.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                        primbinconterrorraw = hprimary_subtract.GetBinError(numofbinsx, numofbinsy, numofbinsz)
                         secbincontraw = hist3D_secondary_orig[i].GetBinContent(numofbinsx, numofbinsy, numofbinsz)
                         secbinconterrorraw = hist3D_secondary_orig[i].GetBinError(numofbinsx, numofbinsy, numofbinsz)
 
@@ -413,9 +303,9 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
                         #scale the uncertainties by the scalefactor uncertainty
                         #print("**secondary is =", secondary[i])
                         
-            for numofbinsx in range(hprimary_sub.GetNbinsX()):
-                for numofbinsy in range(hprimary_sub.GetNbinsY()):
-                    for numofbinsz in range(hprimary_sub.GetNbinsZ()):
+            for numofbinsx in range(hprimary_subtract.GetNbinsX()):
+                for numofbinsy in range(hprimary_subtract.GetNbinsY()):
+                    for numofbinsz in range(hprimary_subtract.GetNbinsZ()):
                         # info before scaling
                         primbincontraw = hprim_con_n_Err.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
                         primbinconterrorraw = hprim_con_n_Err.GetBinError(numofbinsx, numofbinsy, numofbinsz)
@@ -442,12 +332,12 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
             
             #now propagate the uncertainty: new prim = old prim - scaled secondary ==> A = x - y ==> (del A) = sqrt((del x)^2 + (del y)^2)
             print("***secondary is =", secondary[i])
-            for numofbinsx in range(hprimary_sub.GetNbinsX()):
-                for numofbinsy in range(hprimary_sub.GetNbinsY()):
-                    for numofbinsz in range(hprimary_sub.GetNbinsZ()):
+            for numofbinsx in range(hprimary_subtract.GetNbinsX()):
+                for numofbinsy in range(hprimary_subtract.GetNbinsY()):
+                    for numofbinsz in range(hprimary_subtract.GetNbinsZ()):
                         # to check to be sure hist info hasn't changed
-                        primbincont = hprimary_sub.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        primbinconterr = hprimary_sub.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                        primbincont = hprimary_subtract.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                        primbinconterr = hprimary_subtract.GetBinError(numofbinsx, numofbinsy, numofbinsz)
                         secbincont = hist3D_secondary_orig[i].GetBinContent(numofbinsx, numofbinsy, numofbinsz)
                         secbinconterr = hist3D_secondary_orig[i].GetBinError(numofbinsx, numofbinsy, numofbinsz)
                         prop_uncer = sqrt(pow(primbinconterr, 2) + pow(secbinconterr, 2))
@@ -481,10 +371,10 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
 
                         # Subtract and set error
                         if primbincontraw > 0 and secbincontraw > 0:
-                            hprimary_sub.SetBinContent(numofbinsx, numofbinsy, numofbinsz, prim_minus_sec)
+                            hprimary_subtract.SetBinContent(numofbinsx, numofbinsy, numofbinsz, prim_minus_sec)
                             # hprimary_sub.SetBinError(numofbinsx, numofbinsy, numofbinsz, prop_uncertainty)
-                            hprimary_sub.SetBinError(numofbinsx, numofbinsy, numofbinsz, prop_uncert_total)
-                            hprimary_sub.SetDrawOption("box")
+                            hprimary_subtract.SetBinError(numofbinsx, numofbinsy, numofbinsz, prop_uncert_total)
+                            hprimary_subtract.SetDrawOption("box")
                             
                         """
                         if numofbinsx >= 400 and numofbinsx <= 440:
@@ -506,15 +396,15 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
             #check the errors after Cd subtractions
             print()
             print("****secondary is =", secondary[i])
-            for numofbinsx in range(hprimary_sub.GetNbinsX()):
-                for numofbinsy in range(hprimary_sub.GetNbinsY()):
-                    for numofbinsz in range(hprimary_sub.GetNbinsZ()):
+            for numofbinsx in range(hprimary_subtract.GetNbinsX()):
+                for numofbinsy in range(hprimary_subtract.GetNbinsY()):
+                    for numofbinsz in range(hprimary_subtract.GetNbinsZ()):
                         # before scaling and subtraction
                         primbincontraw = hprim_con_n_Err.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
                         primbinconterrorraw = hprim_con_n_Err.GetBinError(numofbinsx, numofbinsy, numofbinsz)
                         # after scaling and subtraction
-                        primbincont = hprimary_sub.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        primbinconterr = hprimary_sub.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                        primbincont = hprimary_subtract.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                        primbinconterr = hprimary_subtract.GetBinError(numofbinsx, numofbinsy, numofbinsz)
                         if primbincontraw > 0 and numofbinsx <= 0 and numofbinsy <= 3:
                             print("****bin x,y,z =", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont bf", secondary[i], "sub =", primbincontraw, ", error =", primbinconterrorraw, ", error cal =", sqrt(primbincontraw), ", %error =", (primbinconterrorraw / primbincontraw) * 100, ", prim bincont af", secondary[i], "sub =", primbincont, ", error =", primbinconterr, ", error cal =", sqrt(primbincont), ", %error =", (primbinconterr / primbincont) * 100)
                         if primbincontraw > 0:
@@ -522,6 +412,3 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
                 
         print()
         
-        #if secondary is Pb, this means Cd contaminants subtraction is done, send input to subtractpb.cpp to calculate scale factor for scaling
-        if secondary[i] == 208:
-            print("Pb subtraction is done in a different section of code! (note for me)")
