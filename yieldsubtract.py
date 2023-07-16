@@ -57,12 +57,6 @@ def subtract3D(hist3D_primary, hist3D_subisitope, primaryisotope, subisotope, ra
 
     c10000 = TCanvas() #for changing canvas paths
     
-    #target props (in mg)
-    mass_primary_target = 98.0 #Cd114
-    err_mass_primary_target = 0.1
-    err_mass_subisotope = 0.1
-    mass_subisotope_targets = [95.7, 10.7, 16.3]
-    
     #q value windows
     primary_low = [4.4, 4.4, 5.1, 5.1, 5.2]
     primary_high = [6.9, 7.2, 6.9, 7.2, 7.2]
@@ -129,47 +123,52 @@ def subtract3D(hist3D_primary, hist3D_subisitope, primaryisotope, subisotope, ra
     row = 7
     column = 7
     assay = [[0.0] * column for _ in range(row)]
-    # in assay_all.txt
-    # lines: line 1 = Cd114 line 2 = Cd113 line 3 = Cd112 line 4 = Cd111 line 5 = Cd110 line 6 = Cd108 line 7 = Cd106 line 8 = Pb208
+    # he says in assay_all.txt but I think assay.txt is fine?
+    # lines: line 1 = primary, line 2-5 = subisotopes lowest to highest, line 6-7 = others lowest to highest, line 8 = backgscat
     # columns: %114Cd %113Cd %112Cd %111Cd %110Cd %108Cd %106Cd %208Pb
-    with open("/home/kta38/lansce/Analysis/lansce_analysis/assay.txt", "r") as assay_file:
+    with open("/home/jr2514/Lansce\ Data\ Analysis/lansce_analysis/assay.txt", "r") as assay_file:
         for i in range(row):
+            line = assay_file.readline().strip().split()
             for j in range(column):
-                assay[i][j] = float(assay_file.readline().strip())
+                assay[i][j] = float(line[j])
                 # print(assay[i][j])
 
     assay_error = [[0.0] * column for _ in range(row)]
-    with open("/home/kta38/lansce/Analysis/lansce_analysis/assay_errors.txt", "r") as assay_error_file:
+    with open("/home/jr2514/Lansce\ Data\ Analysis/lansce_analysis/assay_errors.txt", "r") as assay_error_file:
         for i in range(row):
+            errline = assay_error_file.readline().strip().split()
             for j in range(column):
-                assay_error[i][j] = float(assay_error_file.readline().strip())
+                assay_error[i][j] = float(errline[j])
                 # print(assay_error[i][j])
                 
     #assignment of assay lines to the input primary and subisotope isotopes
     #we will be accessing the relevant info with the assay[][] array via:
     #assay[primary_assay][subisotope_assay[i]]
-    
+
+
+
     primary_assay = 0
 
     subisotope_assay = []
     for i in range(1, column):
         subisotope_assay.append(i)
 
-    #mass of targets
+    #mass of targets (in mg)
     primary_targmass = 98.0 #Cd114
-
+    err_primary_targmass = 0.1
+    err_subisotope_targmass = 0.1
     subisotope_targmass = []
     for i in range(1,column): #range(1,column) because column 0 is occupied by primary
         subisomass = "subisotope" + str(i) + "_targmass"
         subisotope_targmass.append(subisomass)
-        #subisotope depends on the column it is located in
-                                  #column 0 -- Cd114 primary
-    subisotope_targmass[0] = 10.7 #column 1 -- Cd113
-    subisotope_targmass[1] = 95.7 #column 2 -- Cd112
-    subisotope_targmass[2] = 95.8 #column 3 -- Cd111
-    subisotope_targmass[3] = 96.4 #column 4 -- Cd110
-    subisotope_targmass[4] = 0.0  #column 5 -- Cd108
-    subisotope_targmass[5] = 0.0  #column 6 -- Cd106
+        #subisotope depends on the column it is located in in assay_testingorder.txt
+                                  #column1  -- Cd114 primary
+    subisotope_targmass[0] = 96.4 #column2  -- Cd110
+    subisotope_targmass[1] = 95.8 #column3  -- Cd111
+    subisotope_targmass[2] = 95.7 #column4  -- Cd112                             
+    subisotope_targmass[3] = 10.7 #column5  -- Cd113
+    subisotope_targmass[4] = 0.0  #column6  -- Cd106
+    subisotope_targmass[5] = 0.0  #column7  -- Cd108
     
  
 
@@ -177,58 +176,47 @@ def subtract3D(hist3D_primary, hist3D_subisitope, primaryisotope, subisotope, ra
         #secondary_mass.append(158.2)
             
     #Relative atomic masses of Cd isotopes: published by M. Wang, G. Audi, A.H. Wapstra, F.G. Kondev, M. MacCormick, X. Xu, and B. Pfeiffer in The AME2012 Atomic Mass Evaluation
-    primary_molar_mass = 0.0
     secondary_molar_mass = []
+    primary_molar_mass = 113.90336509
 
-    if primaryisotope == 114:
-        primary_molar_mass = 113.90336509
-    elif primaryisotope == 113:
-        primary_molar_mass = 112.90440813
-    elif primaryisotope == 112:
-        primary_molar_mass = 111.90276287
-    elif primaryisotope == 111:
-        primary_molar_mass = 110.90418287
-    elif primaryisotope == 110:
-        primary_molar_mass = 109.90300661
+    #elif secondary[i] == 208:
+        #secondary_molar_mass.append(207.9766525)
 
-    for i in range(len(secondary)):
-        if secondary[i] == 114:
-            secondary_molar_mass.append(113.90336509)
-        elif secondary[i] == 113:
-            secondary_molar_mass.append(112.90440813)
-        elif secondary[i] == 112:
-            secondary_molar_mass.append(111.90276287)
-        elif secondary[i] == 111:
-            secondary_molar_mass.append(110.90418287)
-        elif secondary[i] == 110:
-            secondary_molar_mass.append(109.90300661)
-        elif secondary[i] == 108:
-            secondary_molar_mass.append(107.9041834)
-        elif secondary[i] == 106:
-            secondary_molar_mass.append(105.9064599)
-        elif secondary[i] == 208:
-            secondary_molar_mass.append(207.9766525)
+    subisotope_molar_mass = []
+    for i in range(1,column): #range(1,column) because column 0 is occupied by primary
+        subisomolmass = "subisotope" + str(i) + "_molar_mass"
+        subisotope_molar_mass.append(subisomolmass)
+        #subisotope depends on the column it is located in in assay_testingorder.txt
+                                          #column1 -- Cd114 primary
+    subisotope_molar_mass[0] = 109.90300661 #column2  -- Cd110
+    subisotope_molar_mass[1] = 110.90418287 #column3  -- Cd111
+    subisotope_molar_mass[2] = 111.90276287 #column4  -- Cd112
+    subisotope_molar_mass[3] = 112.90440813 #column5  -- Cd113
+    subisotope_molar_mass[4] = 105.9064599  #column6  -- Cd106
+    subisotope_molar_mass[5] = 107.9041834  #column7  -- Cd108
+    
   
     # Get ratios
     # Ratios will be calculated based on proton scalers such that
     # the first element of ratios will be primary/secondary[0],
     # the second element of ratios will be primary/secondary[1], ...
     # Ratios of proton scalers
+
     for i in range(len(ratios)):
-        print(f"ratio of proton scalers {primaryisotope}/{secondary[i]} = {ratios[i]}")
+        print(f"ratio of proton scalers {primaryisotope}/{subisotope[i]} = {ratios[i]}")
 
     # Normalize secondary isotopes to primary and subtract using calculated scale factor
     for i in range(len(ratios)):
         Scalefactor = 0.0
         print("check on scale factors:")
         print(f"primary = {primaryisotope}, primary_assay = {primary_assay}")
-        print(f"secondary[{i}] = {secondary[i]}, secondary_assay[{i}] = {secondary_assay[i]}")
+        print(f"subisotope[{i}] = {subisotope[i]}, subisotope_assay[{i}] = {subisotope_assay[i]}")
     
         #*** calculate scale factor from proton scalers and target compositions and masses
         print("calculating Scalefactor:")
-        Scalefactor = ((ratios[i] * assay[primary_assay][secondary_assay[i]]) / assay[secondary_assay[i]][secondary_assay[i]]) * (primary_mass * secondary_molar_mass[i]) / (secondary_mass[i] * primary_molar_mass)
-        print(f"Scalefactor = (({ratios[i]} * {assay[primary_assay][secondary_assay[i]]}) / {assay[secondary_assay[i]][secondary_assay[i]]}) * ({primary_mass} * {secondary_molar_mass[i]}) / ({secondary_mass[i]} * {primary_molar_mass})")
-        print(f"Scalefactor for {secondary[i]} = {Scalefactor}\n")
+        Scalefactor = ((ratios[i] * assay[primary_assay][subisotope_assay[i]]) / assay[subisotope_assay[i]][subisotope_assay[i]]) * (primary_targmass * secondary_molar_mass[i]) / (subisotope_targmass[i] * primary_molar_mass)
+        print(f"Scalefactor = (({ratios[i]} * {assay[primary_assay][subisotope_assay[i]]}) / {assay[subisotope_assay[i]][subisotope_assay[i]]}) * ({primary_targmass} * {secondary_molar_mass[i]}) / ({subisotope_targmass[i]} * {primary_molar_mass})")
+        print(f"Scalefactor for {subisotope[i]} = {Scalefactor}\n")
 
         #*** scale factor uncertainty
         Scalefactor_error = 0
@@ -242,26 +230,26 @@ def subtract3D(hist3D_primary, hist3D_subisitope, primaryisotope, subisotope, ra
         #ScalefactorforbinUncertainty = 1 + Scalefactor_error/Scalefactor;
         #cout << "Scalefactor for bin uncertainty = " << ScalefactorforbinUncertainty << "%" << endl << endl;*/
 
-        Scalefactor_error = math.sqrt(math.pow(Scalefactor, 2) * (math.pow((assay_error[primary_assay][secondary_assay[i]] / assay[primary_assay][secondary_assay[i]]), 2) + math.pow((assay_error[secondary_assay[i]][secondary_assay[i]] / assay[secondary_assay[i]][secondary_assay[i]]), 2) + math.pow((err_mass_Cd114_target / mass_Cd114_target), 2) + math.pow((err_mass_sec / mass_sec_targets[i]), 2)))
-        print(f"Scalefactor_error = math.sqrt(math.pow(Scalefactor, 2) * (math.pow(({assay_error[primary_assay][secondary_assay[i]]} / {assay[primary_assay][secondary_assay[i]]}), 2) + math.pow(({assay_error[secondary_assay[i]][secondary_assay[i]]} / {assay[secondary_assay[i]][secondary_assay[i]]}), 2) + math.pow(({err_mass_Cd114_target} / {mass_Cd114_target}), 2) + math.pow(({err_mass_sec} / {mass_sec_targets[i]}), 2))))")
-        print(f"Scalefactor_error = math.sqrt(math.pow({Scalefactor}, 2) * (math.pow(({assay_error[primary_assay][secondary_assay[i]]} / {assay[primary_assay][secondary_assay[i]]}), 2) + math.pow(({assay_error[secondary_assay[i]][secondary_assay[i]]} / {assay[secondary_assay[i]][secondary_assay[i]]}), 2) + math.pow(({err_mass_Cd114_target} / {mass_Cd114_target}), 2) + math.pow(({err_mass_sec} / {mass_sec_targets[i]}), 2))))")
-        print(f"Scalefactor uncertainty for {secondary[i]} = {Scalefactor_error}")
+        Scalefactor_error = math.sqrt(math.pow(Scalefactor, 2) * (math.pow((assay_error[primary_assay][subisotope_assay[i]] / assay[primary_assay][subisotope_assay[i]]), 2) + math.pow((assay_error[subisotope_assay[i]][subisotope_assay[i]] / assay[subisotope_assay[i]][subisotope_assay[i]]), 2) + math.pow((err_primary_targmass / primary_targmass), 2) + math.pow((err_subisotope_targmass / subisotope_targmass[i]), 2)))
+        print(f"Scalefactor_error = math.sqrt(math.pow(Scalefactor, 2) * (math.pow(({assay_error[primary_assay][subisotope_assay[i]]} / {assay[primary_assay][subisotope_assay[i]]}), 2) + math.pow(({assay_error[subisotope_assay[i]][subisotope_assay[i]]} / {assay[subisotope_assay[i]][subisotope_assay[i]]}), 2) + math.pow(({err_primary_targmass} / {primary_targmass}), 2) + math.pow(({err_subisotope_targmass} / {subisotope_targmass[i]}), 2))))")
+        print(f"Scalefactor_error = math.sqrt(math.pow({Scalefactor}, 2) * (math.pow(({assay_error[primary_assay][subisotope_assay[i]]} / {assay[primary_assay][subisotope_assay[i]]}), 2) + math.pow(({assay_error[subisotope_assay[i]][subisotope_assay[i]]} / {assay[subisotope_assay[i]][subisotope_assay[i]]}), 2) + math.pow(({err_primary_targmass} / {primary_targmass}), 2) + math.pow(({err_subisotope_targmass} / {subisotope_targmass[i]}), 2))))")
+        print(f"Scalefactor uncertainty for {subisotope[i]} = {Scalefactor_error}")
         ScalefactorforbinUncertainty = 1 + Scalefactor_error / Scalefactor
         print(f"Scalefactor for bin uncertainty = {ScalefactorforbinUncertainty}%\n")
     
         #*** call sumw2()
         hprimary_subtract.Sumw2()
-        hist3D_secondary_orig[i].Sumw2()
+        hist3D_subisotope_orig[i].Sumw2()
 
         #*** check the errors before Cd scaling and subtractions
         output_file = open("output_file.txt", "w")
         output_file2 = open("output_file2.txt", "w")
 
-        hprim_con_n_Err = ROOT.TH3D(f"hprim_con_n_Err_subtract_{secondary[i]}", f"hprim_con_n_Err_subtract_{secondary[i]}", hprimary_subtract.GetNbinsX(), 0.005, 5e6, hprimary_subtract.GetNbinsY(), 0, 20, hprimary_subtract.GetNbinsZ(), 0, 20)
+        hprim_con_n_Err = ROOT.TH3D(f"hprim_con_n_Err_subtract_{subisotope[i]}", f"hprim_con_n_Err_subtract_{subisotope[i]}", hprimary_subtract.GetNbinsX(), 0.005, 5e6, hprimary_subtract.GetNbinsY(), 0, 20, hprimary_subtract.GetNbinsZ(), 0, 20)
         hprim_con_n_Err.Reset()
-        hsec_con_n_Err_unsc = ROOT.TH3D(f"hsec_con_n_Err_unsc_{secondary[i]}", f"hsec_con_n_Err_unsc_{secondary[i]}", hprimary_subtract.GetNbinsX(), 0.005, 5e6, hprimary_subtract.GetNbinsY(), 0, 20, hprimary_subtract.GetNbinsZ(), 0, 20)
+        hsec_con_n_Err_unsc = ROOT.TH3D(f"hsec_con_n_Err_unsc_{subisotope[i]}", f"hsec_con_n_Err_unsc_{subisotope[i]}", hprimary_subtract.GetNbinsX(), 0.005, 5e6, hprimary_subtract.GetNbinsY(), 0, 20, hprimary_subtract.GetNbinsZ(), 0, 20)
         hsec_con_n_Err_unsc.Reset()
-        hsec_con_n_Err_scaled = ROOT.TH3D(f"hsec_con_n_Err_scaled_{secondary[i]}", f"hsec_con_n_Err_scaled_{secondary[i]}", hprimary_subtract.GetNbinsX(), 0.005, 5e6, hprimary_subtract.GetNbinsY(), 0, 20, hprimary_subtract.GetNbinsZ(), 0, 20)
+        hsec_con_n_Err_scaled = ROOT.TH3D(f"hsec_con_n_Err_scaled_{subisotope[i]}", f"hsec_con_n_Err_scaled_{subisotope[i]}", hprimary_subtract.GetNbinsX(), 0.005, 5e6, hprimary_subtract.GetNbinsY(), 0, 20, hprimary_subtract.GetNbinsZ(), 0, 20)
         hsec_con_n_Err_scaled.Reset()
 
         primbincontraw = 0
@@ -273,75 +261,74 @@ def subtract3D(hist3D_primary, hist3D_subisitope, primaryisotope, subisotope, ra
         secbinconterrorscaled_corr = 0
         prop_uncertainty = 0
 
-        #dont need this if statement if Pb is being subtracted in a different code
-        if secondary[i] != 208:
-            # print("*secondary is =", secondary[i])
-            output_file = open(f"/data/lansce/analysis/yields/errortracking_before_{secondary[i]}Cd_subtract.txt", "w")
-            output_file2 = open(f"/data/lansce/analysis/yields/errortracking_after_{secondary[i]}Cd_subtract.txt", "w")
-            for numofbinsx in range(hprimary_subtract.GetNbinsX()):
-                for numofbinsy in range(hprimary_subtract.GetNbinsY()):
-                    for numofbinsz in range(hprimary_subtract.GetNbinsZ()):
-                        primbincontraw = hprimary_subtract.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        primbinconterrorraw = hprimary_subtract.GetBinError(numofbinsx, numofbinsy, numofbinsz)
-                        secbincontraw = hist3D_secondary_orig[i].GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        secbinconterrorraw = hist3D_secondary_orig[i].GetBinError(numofbinsx, numofbinsy, numofbinsz)
+       
+    
+        output_file = open(f"/data/lansce/analysis/yields/errortracking_before_{subisotope[i]}Cd_subtract.txt", "w")
+        output_file2 = open(f"/data/lansce/analysis/yields/errortracking_after_{subisotope[i]}Cd_subtract.txt", "w")
+        for numofbinsx in range(hprimary_subtract.GetNbinsX()):
+            for numofbinsy in range(hprimary_subtract.GetNbinsY()):
+                for numofbinsz in range(hprimary_subtract.GetNbinsZ()):
+                    primbincontraw = hprimary_subtract.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    primbinconterrorraw = hprimary_subtract.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    secbincontraw = hist3D_subisotope_orig[i].GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    secbinconterrorraw = hist3D_subisotope_orig[i].GetBinError(numofbinsx, numofbinsy, numofbinsz)
 
-                        hprim_con_n_Err.SetBinContent(numofbinsx, numofbinsy, numofbinsz, primbincontraw)
-                        hprim_con_n_Err.SetBinError(numofbinsx, numofbinsy, numofbinsz, primbinconterrorraw)
-                        hsec_con_n_Err_unsc.SetBinContent(numofbinsx, numofbinsy, numofbinsz, secbincontraw)
-                        hsec_con_n_Err_unsc.SetBinError(numofbinsx, numofbinsy, numofbinsz, secbinconterrorraw)
-                        #if primbincontraw > 0 and numofbinsx <= 0 and numofbinsy <= 3:
-                            #print("*bin x,y,z =", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont =", primbincontraw,
-                                  #", error raw =", primbinconterrorraw, ", %error =", (primbinconterrorraw / primbincontraw) * 100,
-                                  #", error cal =", math.sqrt(primbincontraw), ", sec", secondary[i], "bincont =", secbincontraw,
-                                  #", error raw =", secbinconterrorraw, ", error cal =", math.sqrt(secbincontraw))
+                    hprim_con_n_Err.SetBinContent(numofbinsx, numofbinsy, numofbinsz, primbincontraw)
+                    hprim_con_n_Err.SetBinError(numofbinsx, numofbinsy, numofbinsz, primbinconterrorraw)
+                    hsec_con_n_Err_unsc.SetBinContent(numofbinsx, numofbinsy, numofbinsz, secbincontraw)
+                    hsec_con_n_Err_unsc.SetBinError(numofbinsx, numofbinsy, numofbinsz, secbinconterrorraw)
+                    #if primbincontraw > 0 and numofbinsx <= 0 and numofbinsy <= 3:
+                        #print("*bin x,y,z =", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont =", primbincontraw,
+                                #", error raw =", primbinconterrorraw, ", %error =", (primbinconterrorraw / primbincontraw) * 100,
+                                #", error cal =", math.sqrt(primbincontraw), ", sec", secondary[i], "bincont =", secbincontraw,
+                                #", error raw =", secbinconterrorraw, ", error cal =", math.sqrt(secbincontraw))
                         
                         
-                        # scale contaminant 3d by scalefactor
-                        hist3D_secondary_orig[i].Scale(Scalefactor)
+                    # scale contaminant 3d by scalefactor
+                    hist3D_subisotope_orig[i].Scale(Scalefactor)
                         
-                        #scale the uncertainties by the scalefactor uncertainty
-                        #print("**secondary is =", secondary[i])
+                    #scale the uncertainties by the scalefactor uncertainty
+                    #print("**secondary is =", secondary[i])
                         
-            for numofbinsx in range(hprimary_subtract.GetNbinsX()):
-                for numofbinsy in range(hprimary_subtract.GetNbinsY()):
-                    for numofbinsz in range(hprimary_subtract.GetNbinsZ()):
-                        # info before scaling
-                        primbincontraw = hprim_con_n_Err.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        primbinconterrorraw = hprim_con_n_Err.GetBinError(numofbinsx, numofbinsy, numofbinsz)
-                        secbincontraw = hsec_con_n_Err_unsc.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        secbinconterrorraw = hsec_con_n_Err_unsc.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+        for numofbinsx in range(hprimary_subtract.GetNbinsX()):
+            for numofbinsy in range(hprimary_subtract.GetNbinsY()):
+                for numofbinsz in range(hprimary_subtract.GetNbinsZ()):
+                    # info before scaling
+                    primbincontraw = hprim_con_n_Err.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    primbinconterrorraw = hprim_con_n_Err.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    secbincontraw = hsec_con_n_Err_unsc.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    secbinconterrorraw = hsec_con_n_Err_unsc.GetBinError(numofbinsx, numofbinsy, numofbinsz)
                         
-                        #info after scaling
-                        secbincontscaled = hist3D_secondary_orig[i].GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        secbinconterrorscaled = hist3D_secondary_orig[i].GetBinError(numofbinsx, numofbinsy, numofbinsz)
-                        secbinconterrorscaled_corr = secbinconterrorscaled * ScalefactorforbinUncertainty
+                    #info after scaling
+                    secbincontscaled = hist3D_subisotope_orig[i].GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    secbinconterrorscaled = hist3D_subisotope_orig[i].GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    secbinconterrorscaled_corr = secbinconterrorscaled * ScalefactorforbinUncertainty
 
-                        hsec_con_n_Err_scaled.SetBinContent(numofbinsx, numofbinsy, numofbinsz, secbincontscaled)
-                        hsec_con_n_Err_scaled.SetBinError(numofbinsx, numofbinsy, numofbinsz, secbinconterrorscaled_corr)
+                    hsec_con_n_Err_scaled.SetBinContent(numofbinsx, numofbinsy, numofbinsz, secbincontscaled)
+                    hsec_con_n_Err_scaled.SetBinError(numofbinsx, numofbinsy, numofbinsz, secbinconterrorscaled_corr)
 
-                        #if primbincontraw > 0 and numofbinsx <= 0 and numofbinsy <= 3:
-                            #print("**check scaling...")
-                            #print("**bin x,y,z =", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont =", primbincontraw, ", error raw =", primbinconterrorraw, ", %error =", (primbinconterrorraw / primbincontraw) * 100, ", error cal =", sqrt(primbincontraw), ", sec", secondary[i], ", bincont =", secbincontraw, ", error =", secbinconterrorraw, ", cal error =", sqrt(secbincontraw), ", scaled sec bincont =", secbincontscaled, ", scaled sec error =", secbinconterrorscaled, ", scaled sec error corrected =", secbinconterrorscaled_corr)
+                    #if primbincontraw > 0 and numofbinsx <= 0 and numofbinsy <= 3:
+                        #print("**check scaling...")
+                        #print("**bin x,y,z =", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont =", primbincontraw, ", error raw =", primbinconterrorraw, ", %error =", (primbinconterrorraw / primbincontraw) * 100, ", error cal =", sqrt(primbincontraw), ", sec", secondary[i], ", bincont =", secbincontraw, ", error =", secbinconterrorraw, ", cal error =", sqrt(secbincontraw), ", scaled sec bincont =", secbincontscaled, ", scaled sec error =", secbinconterrorscaled, ", scaled sec error corrected =", secbinconterrorscaled_corr)
 
-                        #if primbincontraw > 0:
-                            #output_file.write("bin x,y,z = " + str(numofbinsx) + "," + str(numofbinsy) + "," + str(numofbinsz) + ", prim bincont = " + str(primbincontraw) + ", error raw = " + str(primbinconterrorraw) + ", error cal = " + str(sqrt(primbincontraw)) + ", sec " + str(secondary[i]) + ", bincont = " + str(secbincontraw) + ", error = " + str(secbinconterrorraw) + ", cal error = " + str(sqrt(secbincontraw)) + ", scaled sec bincont = " + str(secbincontscaled) + ", scaled sec error = " + str(secbinconterrorscaled) + ", scaled sec error corrected = " + str(secbinconterrorscaled_corr) + "\n")
+                    #if primbincontraw > 0:
+                        #output_file.write("bin x,y,z = " + str(numofbinsx) + "," + str(numofbinsy) + "," + str(numofbinsz) + ", prim bincont = " + str(primbincontraw) + ", error raw = " + str(primbinconterrorraw) + ", error cal = " + str(sqrt(primbincontraw)) + ", sec " + str(secondary[i]) + ", bincont = " + str(secbincontraw) + ", error = " + str(secbinconterrorraw) + ", cal error = " + str(sqrt(secbincontraw)) + ", scaled sec bincont = " + str(secbincontscaled) + ", scaled sec error = " + str(secbinconterrorscaled) + ", scaled sec error corrected = " + str(secbinconterrorscaled_corr) + "\n")
 
-                        hist3D_secondary_orig[i].SetBinContent(numofbinsx, numofbinsy, numofbinsz, secbincontscaled)
-                        hist3D_secondary_orig[i].SetBinError(numofbinsx, numofbinsy, numofbinsz, secbinconterrorscaled_corr)
+                    hist3D_subisotope_orig[i].SetBinContent(numofbinsx, numofbinsy, numofbinsz, secbincontscaled)
+                    hist3D_subisotope_orig[i].SetBinError(numofbinsx, numofbinsy, numofbinsz, secbinconterrorscaled_corr)
             
-            #now propagate the uncertainty: new prim = old prim - scaled secondary ==> A = x - y ==> (del A) = sqrt((del x)^2 + (del y)^2)
-            print("***secondary is =", secondary[i])
-            for numofbinsx in range(hprimary_subtract.GetNbinsX()):
-                for numofbinsy in range(hprimary_subtract.GetNbinsY()):
-                    for numofbinsz in range(hprimary_subtract.GetNbinsZ()):
-                        # to check to be sure hist info hasn't changed
-                        primbincont = hprimary_subtract.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        primbinconterr = hprimary_subtract.GetBinError(numofbinsx, numofbinsy, numofbinsz)
-                        secbincont = hist3D_secondary_orig[i].GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        secbinconterr = hist3D_secondary_orig[i].GetBinError(numofbinsx, numofbinsy, numofbinsz)
-                        prop_uncer = sqrt(pow(primbinconterr, 2) + pow(secbinconterr, 2))
-                        print(
+        #now propagate the uncertainty: new prim = old prim - scaled secondary ==> A = x - y ==> (del A) = sqrt((del x)^2 + (del y)^2)
+        print("***secondary is =", subisotope[i])
+        for numofbinsx in range(hprimary_subtract.GetNbinsX()):
+            for numofbinsy in range(hprimary_subtract.GetNbinsY()):
+                for numofbinsz in range(hprimary_subtract.GetNbinsZ()):
+                    # to check to be sure hist info hasn't changed
+                    primbincont = hprimary_subtract.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    primbinconterr = hprimary_subtract.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    secbincont = hist3D_subisotope_orig[i].GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    secbinconterr = hist3D_subisotope_orig[i].GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    prop_uncer = sqrt(pow(primbinconterr, 2) + pow(secbinconterr, 2))
+                    print(
                             "prim bincont =", primbincont,
                             "error =", primbinconterr,
                             "sec bincont =", secbincont,
@@ -349,66 +336,66 @@ def subtract3D(hist3D_primary, hist3D_subisitope, primaryisotope, subisotope, ra
                             "prop unc =", prop_uncer
                         )
                         
-                        #info before scaling
-                        primbincontraw = hprim_con_n_Err.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        primbinconterrorraw = hprim_con_n_Err.GetBinError(numofbinsx, numofbinsy, numofbinsz)
-                        secbincontraw = hsec_con_n_Err_unsc.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        secbinconterrorraw = hsec_con_n_Err_unsc.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    #info before scaling
+                    primbincontraw = hprim_con_n_Err.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    primbinconterrorraw = hprim_con_n_Err.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    secbincontraw = hsec_con_n_Err_unsc.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    secbinconterrorraw = hsec_con_n_Err_unsc.GetBinError(numofbinsx, numofbinsy, numofbinsz)
                         
-                        #info after scaling
-                        secbincontscaled = hsec_con_n_Err_scaled.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        secbinconterrorscaled_corr = hsec_con_n_Err_scaled.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    #info after scaling
+                    secbincontscaled = hsec_con_n_Err_scaled.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    secbinconterrorscaled_corr = hsec_con_n_Err_scaled.GetBinError(numofbinsx, numofbinsy, numofbinsz)
 
-                        #*** propagating uncertainty
-                        #approach 1: total error = sqrt((del 114Cd)^2 + (Cd112_scaling_error)^2)
-                        prim_minus_sec = primbincontraw - secbincontscaled
-                        prop_uncertainty = math.sqrt(pow(primbinconterrorraw, 2) + pow(secbinconterrorscaled_corr, 2))
+                    #*** propagating uncertainty
+                    #approach 1: total error = sqrt((del 114Cd)^2 + (Cd112_scaling_error)^2)
+                    prim_minus_sec = primbincontraw - secbincontscaled
+                    prop_uncertainty = math.sqrt(pow(primbinconterrorraw, 2) + pow(secbinconterrorscaled_corr, 2))
 
-                        # Approach 2: Scaling error = scaled_112Cd_binc * sqrt((del scaled_112Cd_binc/scaled_112Cd_binc)^2 + (del scalefactor/scalefactor)^2)
-                        #               Total error = sqrt((del 114Cd)^2 + (Cd112_scaling_error)^2)
-                        error_scaling_sec = secbincontscaled * math.sqrt(pow((secbinconterrorscaled_corr / ScalefactorforbinUncertainty / secbincontscaled), 2) + pow((Scalefactor_error / Scalefactor), 2))
-                        prop_uncert_total = math.sqrt(pow(primbinconterrorraw, 2) + pow(error_scaling_sec, 2))
+                    # Approach 2: Scaling error = scaled_112Cd_binc * sqrt((del scaled_112Cd_binc/scaled_112Cd_binc)^2 + (del scalefactor/scalefactor)^2)
+                    #               Total error = sqrt((del 114Cd)^2 + (Cd112_scaling_error)^2)
+                    error_scaling_sec = secbincontscaled * math.sqrt(pow((secbinconterrorscaled_corr / ScalefactorforbinUncertainty / secbincontscaled), 2) + pow((Scalefactor_error / Scalefactor), 2))
+                    prop_uncert_total = math.sqrt(pow(primbinconterrorraw, 2) + pow(error_scaling_sec, 2))
 
-                        # Subtract and set error
-                        if primbincontraw > 0 and secbincontraw > 0:
-                            hprimary_subtract.SetBinContent(numofbinsx, numofbinsy, numofbinsz, prim_minus_sec)
-                            # hprimary_sub.SetBinError(numofbinsx, numofbinsy, numofbinsz, prop_uncertainty)
-                            hprimary_subtract.SetBinError(numofbinsx, numofbinsy, numofbinsz, prop_uncert_total)
-                            hprimary_subtract.SetDrawOption("box")
+                    # Subtract and set error
+                    if primbincontraw > 0 and secbincontraw > 0:
+                        hprimary_subtract.SetBinContent(numofbinsx, numofbinsy, numofbinsz, prim_minus_sec)
+                        # hprimary_sub.SetBinError(numofbinsx, numofbinsy, numofbinsz, prop_uncertainty)
+                        hprimary_subtract.SetBinError(numofbinsx, numofbinsy, numofbinsz, prop_uncert_total)
+                        hprimary_subtract.SetDrawOption("box")
                             
-                        """
-                        if numofbinsx >= 400 and numofbinsx <= 440:
-                            # if primbincontraw != 0 and secbincontraw != 0:
-                            print("$$$$***bin x,y,z =", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont =", primbincontraw, ", error raw =", primbinconterrorraw, ", error cal =", math.sqrt(primbincontraw), ", sec", secondary[i], ", bincont =", secbincontraw, ", error =", secbinconterrorraw, ", cal error =", math.sqrt(secbincontraw), ", scaled sec bincont =", secbincontscaled, ", scaled sec error =", (secbinconterrorscaled_corr / ScalefactorforbinUncertainty), ", total scaling error (scalef err + bincont err) =", error_scaling_sec, ", bincont of 114 af", secondary[i], "sub =", prim_minus_sec, ", prop uncert approach 1 =", prop_uncertainty, ", scaling error =", error_scaling_sec, ", prop_uncert approach 2 =", prop_uncert_total)
-                        """
+                    """
+                    if numofbinsx >= 400 and numofbinsx <= 440:
+                        # if primbincontraw != 0 and secbincontraw != 0:
+                        print("$$$$***bin x,y,z =", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont =", primbincontraw, ", error raw =", primbinconterrorraw, ", error cal =", math.sqrt(primbincontraw), ", sec", secondary[i], ", bincont =", secbincontraw, ", error =", secbinconterrorraw, ", cal error =", math.sqrt(secbincontraw), ", scaled sec bincont =", secbincontscaled, ", scaled sec error =", (secbinconterrorscaled_corr / ScalefactorforbinUncertainty), ", total scaling error (scalef err + bincont err) =", error_scaling_sec, ", bincont of 114 af", secondary[i], "sub =", prim_minus_sec, ", prop uncert approach 1 =", prop_uncertainty, ", scaling error =", error_scaling_sec, ", prop_uncert approach 2 =", prop_uncert_total)
+                    """
 
-                        if primbincontraw > 0 and numofbinsx <= 0 and numofbinsy <= 3:
-                            # Few lines to check scaling ...
-                            # print("***check subtraction...")
-                            # print("***bin x,y,z =", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont =", primbincontraw, ", error raw =", primbinconterrorraw, ", error cal =", math.sqrt(primbincontraw), ", sec", secondary[i], ", bincont =", secbincontraw, ", error =", secbinconterrorraw, ", cal error =", math.sqrt(secbincontraw), ", scaled sec bincont =", secbincontscaled, ", scaled sec error =", (secbinconterrorscaled_corr / ScalefactorforbinUncertainty), ", scaled sec error corrected =", secbinconterrorscaled_corr, ", bincont of 114 af", secondary[i], "sub =", prim_minus_sec, ", prop uncert approach 1 =", prop_uncertainty, ", scaling error =", error_scaling_sec, ", prop_uncert approach 2 =", prop_uncert_total)
-                            print("***bin x,y,z =", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont =", primbincontraw, ", error raw =", primbinconterrorraw, ", %error =", (primbinconterrorraw/primbincontraw)*100, ", error cal =", math.sqrt(primbincontraw), ", sec", secondary[i], ", bincont =", secbincontraw, ", error =", secbinconterrorraw, ", cal error =", math.sqrt(secbincontraw), ", scaled sec bincont =", secbincontscaled, ", scaled sec error =", (secbinconterrorscaled_corr/ScalefactorforbinUncertainty), ", total scaling error (scalef err + bincont err) =", error_scaling_sec, ", bincont of 114 af", secondary[i], "sub =", prim_minus_sec, ", error (prop_uncert) =", prop_uncert_total, ", %error =", (prop_uncert_total/prim_minus_sec)*100)
-                            # To check and be sure hist info hasn't changed
-                            # print("^^^bin xyz", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont =", primbincont, ", error =", primbinconterr, ", sec =", secbincont, ", error =", secbinconterr, ", prop error =", prop_uncer)
+                    if primbincontraw > 0 and numofbinsx <= 0 and numofbinsy <= 3:
+                        # Few lines to check scaling ...
+                        # print("***check subtraction...")
+                        # print("***bin x,y,z =", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont =", primbincontraw, ", error raw =", primbinconterrorraw, ", error cal =", math.sqrt(primbincontraw), ", sec", secondary[i], ", bincont =", secbincontraw, ", error =", secbinconterrorraw, ", cal error =", math.sqrt(secbincontraw), ", scaled sec bincont =", secbincontscaled, ", scaled sec error =", (secbinconterrorscaled_corr / ScalefactorforbinUncertainty), ", scaled sec error corrected =", secbinconterrorscaled_corr, ", bincont of 114 af", secondary[i], "sub =", prim_minus_sec, ", prop uncert approach 1 =", prop_uncertainty, ", scaling error =", error_scaling_sec, ", prop_uncert approach 2 =", prop_uncert_total)
+                        print("***bin x,y,z =", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont =", primbincontraw, ", error raw =", primbinconterrorraw, ", %error =", (primbinconterrorraw/primbincontraw)*100, ", error cal =", math.sqrt(primbincontraw), ", sec", subisotope[i], ", bincont =", secbincontraw, ", error =", secbinconterrorraw, ", cal error =", math.sqrt(secbincontraw), ", scaled sec bincont =", secbincontscaled, ", scaled sec error =", (secbinconterrorscaled_corr/ScalefactorforbinUncertainty), ", total scaling error (scalef err + bincont err) =", error_scaling_sec, ", bincont of 114 af", subisotope[i], "sub =", prim_minus_sec, ", error (prop_uncert) =", prop_uncert_total, ", %error =", (prop_uncert_total/prim_minus_sec)*100)
+                        # To check and be sure hist info hasn't changed
+                        # print("^^^bin xyz", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont =", primbincont, ", error =", primbinconterr, ", sec =", secbincont, ", error =", secbinconterr, ", prop error =", prop_uncer)
 
-                        if primbincontraw > 0:
-                            output_file.write(">bin x,y,z = " + str(numofbinsx) + "," + str(numofbinsy) + "," + str(numofbinsz) + ", prim bincont = " + str(primbincontraw) + ", error raw = " + str(primbinconterrorraw) + ", error cal = " + str(math.sqrt(primbincontraw)) + ", sec " + str(secondary[i]) + ", bincont = " + str(secbincontraw) + ", error = " + str(secbinconterrorraw) + ", cal error = " + str(math.sqrt(secbincontraw)) + ", scaled sec bincont = " + str(secbincontscaled) + ", scaled sec error = " + str(secbinconterrorscaled_corr/ScalefactorforbinUncertainty) + ", scaled sec error corrected = " + str(secbinconterrorscaled_corr) + ", bincont of 114 af " + str(secondary[i]) + " sub = " + str(prim_minus_sec) + ", prop uncert approach 1 = " + str(prop_uncertainty) + ", scaling error = " + str(error_scaling_sec) + ", prop_uncert approach 2 = " + str(prop_uncert_total) + "\n")
+                    if primbincontraw > 0:
+                        output_file.write(">bin x,y,z = " + str(numofbinsx) + "," + str(numofbinsy) + "," + str(numofbinsz) + ", prim bincont = " + str(primbincontraw) + ", error raw = " + str(primbinconterrorraw) + ", error cal = " + str(math.sqrt(primbincontraw)) + ", sec " + str(subisotope[i]) + ", bincont = " + str(secbincontraw) + ", error = " + str(secbinconterrorraw) + ", cal error = " + str(math.sqrt(secbincontraw)) + ", scaled sec bincont = " + str(secbincontscaled) + ", scaled sec error = " + str(secbinconterrorscaled_corr/ScalefactorforbinUncertainty) + ", scaled sec error corrected = " + str(secbinconterrorscaled_corr) + ", bincont of 114 af " + str(subisotope[i]) + " sub = " + str(prim_minus_sec) + ", prop uncert approach 1 = " + str(prop_uncertainty) + ", scaling error = " + str(error_scaling_sec) + ", prop_uncert approach 2 = " + str(prop_uncert_total) + "\n")
 
-            #check the errors after Cd subtractions
-            print()
-            print("****secondary is =", secondary[i])
-            for numofbinsx in range(hprimary_subtract.GetNbinsX()):
-                for numofbinsy in range(hprimary_subtract.GetNbinsY()):
-                    for numofbinsz in range(hprimary_subtract.GetNbinsZ()):
-                        # before scaling and subtraction
-                        primbincontraw = hprim_con_n_Err.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        primbinconterrorraw = hprim_con_n_Err.GetBinError(numofbinsx, numofbinsy, numofbinsz)
-                        # after scaling and subtraction
-                        primbincont = hprimary_subtract.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        primbinconterr = hprimary_subtract.GetBinError(numofbinsx, numofbinsy, numofbinsz)
-                        if primbincontraw > 0 and numofbinsx <= 0 and numofbinsy <= 3:
-                            print("****bin x,y,z =", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont bf", secondary[i], "sub =", primbincontraw, ", error =", primbinconterrorraw, ", error cal =", sqrt(primbincontraw), ", %error =", (primbinconterrorraw / primbincontraw) * 100, ", prim bincont af", secondary[i], "sub =", primbincont, ", error =", primbinconterr, ", error cal =", sqrt(primbincont), ", %error =", (primbinconterr / primbincont) * 100)
-                        if primbincontraw > 0:
-                            output_file2.write("bin x,y,z =", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont bf", secondary[i], "sub =", primbincontraw, ", error =", primbinconterrorraw, ", error cal =", sqrt(primbincontraw), ", %error =", (primbinconterrorraw / primbincontraw) * 100, ", prim bincont af", secondary[i], "sub =", primbincont, ", error =", primbinconterr, ", error cal =", sqrt(primbincont), ", %error =", (primbinconterr / primbincont) * 100)
+        #check the errors after Cd subtractions
+        print()
+        print("****secondary is =", subisotope[i])
+        for numofbinsx in range(hprimary_subtract.GetNbinsX()):
+            for numofbinsy in range(hprimary_subtract.GetNbinsY()):
+                for numofbinsz in range(hprimary_subtract.GetNbinsZ()):
+                    # before scaling and subtraction
+                    primbincontraw = hprim_con_n_Err.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    primbinconterrorraw = hprim_con_n_Err.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    # after scaling and subtraction
+                    primbincont = hprimary_subtract.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    primbinconterr = hprimary_subtract.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    if primbincontraw > 0 and numofbinsx <= 0 and numofbinsy <= 3:
+                        print("****bin x,y,z =", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont bf", subisotope[i], "sub =", primbincontraw, ", error =", primbinconterrorraw, ", error cal =", sqrt(primbincontraw), ", %error =", (primbinconterrorraw / primbincontraw) * 100, ", prim bincont af", subisotope[i], "sub =", primbincont, ", error =", primbinconterr, ", error cal =", sqrt(primbincont), ", %error =", (primbinconterr / primbincont) * 100)
+                    if primbincontraw > 0:
+                        output_file2.write("bin x,y,z =", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont bf", subisotope[i], "sub =", primbincontraw, ", error =", primbinconterrorraw, ", error cal =", sqrt(primbincontraw), ", %error =", (primbinconterrorraw / primbincontraw) * 100, ", prim bincont af", subisotope[i], "sub =", primbincont, ", error =", primbinconterr, ", error cal =", sqrt(primbincont), ", %error =", (primbinconterr / primbincont) * 100)
                 
         print()
         
