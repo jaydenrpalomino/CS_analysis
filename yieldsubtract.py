@@ -14,16 +14,14 @@ def En22tof(En1):
 def tof22En(tof1):
     return (0.5 * 939.565379e6 * 20.234 * 20.234)/((tof1)/1e9)/((tof1)/1e9)/(2.99792458e8 * 2.99792458e8)
 
-def subtract3D(hist3D_primary, hist3D_subisitope, primaryisotope, subisotope, ratios, normfactors, histofyield, vhprim_yield, histofrawprim1D, histofyield_rebinned, vhprim_yield_rebinned, histofrawprim1D_rebinned, kappa, kappa_uncertainty, numofatoms_Cd114, numofatoms_Cd114uncertainty, Cd114qvaluewinlow, Cd114qvaluewinhigh, Bariumrangelow, Bariumrangehigh, Multcutlow, Multcuthigh):
+def yieldsubtract(hist3D_primary, hist3D_subisotope, primaryelement, primaryisotope, subisotope, ratios)
 
     #output file path
-    fileout = TFile("/data/lansce/analysis/yields/hCd114_all_jr2514.root", "RECREATE")
+    fileout = TFile("/data/lansce/analysis/yields/h{primaryelement}{primaryisotope}_all_jr2514.root", "RECREATE")
     
     #define histograms
     hprimary = TH3D()
     hprimary_subtract = TH3D()
-    hsecondary_Pb208_Au = TH3D()
-    hsecondary_Pb208_Au_rebinned = TH3D()
     hprimaryn = TH3D()
     hscalefactors = TH3D()
     hprimary_rebinned = TH3D()
