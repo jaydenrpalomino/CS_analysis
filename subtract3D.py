@@ -736,92 +736,92 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
         secbinconterrorscaled_corr = 0
         prop_uncertainty = 0
 
-        if secondary[i] != 208:
-            for numofbinsx in range(hprimary_sub_rebinned.GetNbinsX()):
-                for numofbinsy in range(hprimary_sub_rebinned.GetNbinsY()):
-                    for numofbinsz in range(hprimary_sub_rebinned.GetNbinsZ()):
+    
+        for numofbinsx in range(hprimary_sub_rebinned.GetNbinsX()):
+            for numofbinsy in range(hprimary_sub_rebinned.GetNbinsY()):
+                for numofbinsz in range(hprimary_sub_rebinned.GetNbinsZ()):
 
-                        primbincontraw = hprimary_sub_rebinned.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        primbinconterrorraw = hprimary_sub_rebinned.GetBinError(numofbinsx, numofbinsy, numofbinsz)
-                        secbincontraw = hist3D_secondary_rebinned[i].GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        secbinconterrorraw = hist3D_secondary_rebinned[i].GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    primbincontraw = hprimary_sub_rebinned.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    primbinconterrorraw = hprimary_sub_rebinned.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    secbincontraw = hist3D_secondary_rebinned[i].GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    secbinconterrorraw = hist3D_secondary_rebinned[i].GetBinError(numofbinsx, numofbinsy, numofbinsz)
 
-                        hprim_con_n_Err.SetBinContent(numofbinsx, numofbinsy, numofbinsz, primbincontraw)
-                        hprim_con_n_Err.SetBinError(numofbinsx, numofbinsy, numofbinsz, primbinconterrorraw)
-                        hsec_con_n_Err_unsc.SetBinContent(numofbinsx, numofbinsy, numofbinsz, secbincontraw)
-                        hsec_con_n_Err_unsc.SetBinError(numofbinsx, numofbinsy, numofbinsz, secbinconterrorraw)
-                        #if primbincontraw > 0 and numofbinsx <= 0 and numofbinsy <= 3:
-                        #    print("*bin x,y,z =", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont =", primbincontraw, ", error raw =", primbinconterrorraw, ", %error =", (primbinconterrorraw / primbincontraw) * 100, ", error cal =", sqrt(primbincontraw), ", sec", secondary[i], "bincont =", secbincontraw, ", error raw =", secbinconterrorraw, ", error cal =", sqrt(secbincontraw))
+                    hprim_con_n_Err.SetBinContent(numofbinsx, numofbinsy, numofbinsz, primbincontraw)
+                    hprim_con_n_Err.SetBinError(numofbinsx, numofbinsy, numofbinsz, primbinconterrorraw)
+                    hsec_con_n_Err_unsc.SetBinContent(numofbinsx, numofbinsy, numofbinsz, secbincontraw)
+                    hsec_con_n_Err_unsc.SetBinError(numofbinsx, numofbinsy, numofbinsz, secbinconterrorraw)
+                    #if primbincontraw > 0 and numofbinsx <= 0 and numofbinsy <= 3:
+                    #    print("*bin x,y,z =", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont =", primbincontraw, ", error raw =", primbinconterrorraw, ", %error =", (primbinconterrorraw / primbincontraw) * 100, ", error cal =", sqrt(primbincontraw), ", sec", secondary[i], "bincont =", secbincontraw, ", error raw =", secbinconterrorraw, ", error cal =", sqrt(secbincontraw))
 
-            # Scale contaminant 3D by scalefactor
-            hist3D_secondary_rebinned[i].Scale(Scalefactor)
+        # Scale contaminant 3D by scalefactor
+        hist3D_secondary_rebinned[i].Scale(Scalefactor)
 
-            # Scale the uncertainties by the scalefactor uncertainty
-            # print("**secondary is =", secondary[i])
+        # Scale the uncertainties by the scalefactor uncertainty
+        # print("**secondary is =", secondary[i])
 
             
-            for numofbinsx in range(hprimary_sub_rebinned.GetNbinsX()):
-                for numofbinsy in range(hprimary_sub_rebinned.GetNbinsY()):
-                    for numofbinsz in range(hprimary_sub_rebinned.GetNbinsZ()):
-                        # Info before scaling
-                        primbincontraw = hprim_con_n_Err.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        primbinconterrorraw = hprim_con_n_Err.GetBinError(numofbinsx, numofbinsy, numofbinsz)
-                        secbincontraw = hsec_con_n_Err_unsc.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        secbinconterrorraw = hsec_con_n_Err_unsc.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+        for numofbinsx in range(hprimary_sub_rebinned.GetNbinsX()):
+            for numofbinsy in range(hprimary_sub_rebinned.GetNbinsY()):
+                for numofbinsz in range(hprimary_sub_rebinned.GetNbinsZ()):
+                    # Info before scaling
+                    primbincontraw = hprim_con_n_Err.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    primbinconterrorraw = hprim_con_n_Err.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    secbincontraw = hsec_con_n_Err_unsc.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    secbinconterrorraw = hsec_con_n_Err_unsc.GetBinError(numofbinsx, numofbinsy, numofbinsz)
 
-                        # Info after scaling
-                        secbincontscaled = hist3D_secondary_rebinned[i].GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        secbinconterrorscaled = hist3D_secondary_rebinned[i].GetBinError(numofbinsx, numofbinsy, numofbinsz)
-                        secbinconterrorscaled_corr = secbinconterrorscaled * ScalefactorforbinUncertainty
+                    # Info after scaling
+                    secbincontscaled = hist3D_secondary_rebinned[i].GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    secbinconterrorscaled = hist3D_secondary_rebinned[i].GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    secbinconterrorscaled_corr = secbinconterrorscaled * ScalefactorforbinUncertainty
 
-                        hsec_con_n_Err_scaled.SetBinContent(numofbinsx, numofbinsy, numofbinsz, secbincontscaled)
-                        hsec_con_n_Err_scaled.SetBinError(numofbinsx, numofbinsy, numofbinsz, secbinconterrorscaled_corr)
+                    hsec_con_n_Err_scaled.SetBinContent(numofbinsx, numofbinsy, numofbinsz, secbincontscaled)
+                    hsec_con_n_Err_scaled.SetBinError(numofbinsx, numofbinsy, numofbinsz, secbinconterrorscaled_corr)
 
-                        hist3D_secondary_rebinned[i].SetBinContent(numofbinsx, numofbinsy, numofbinsz, secbincontscaled)
-                        hist3D_secondary_rebinned[i].SetBinError(numofbinsx, numofbinsy, numofbinsz, secbinconterrorscaled_corr)
+                    hist3D_secondary_rebinned[i].SetBinContent(numofbinsx, numofbinsy, numofbinsz, secbincontscaled)
+                    hist3D_secondary_rebinned[i].SetBinError(numofbinsx, numofbinsy, numofbinsz, secbinconterrorscaled_corr)
 
-            for numofbinsx in range(hprimary_sub_rebinned.GetNbinsX()):
-                for numofbinsy in range(hprimary_sub_rebinned.GetNbinsY()):
-                    for numofbinsz in range(hprimary_sub_rebinned.GetNbinsZ()):
-                        # To check if histogram info hasn't changed
-                        primbincont = hprimary_sub_rebinned.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        primbinconterr = hprimary_sub_rebinned.GetBinError(numofbinsx, numofbinsy, numofbinsz)
-                        secbincont = hist3D_secondary_rebinned[i].GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        secbinconterr = hist3D_secondary_rebinned[i].GetBinError(numofbinsx, numofbinsy, numofbinsz)
-                        prop_uncer = sqrt(pow(primbinconterr, 2) + pow(secbinconterr, 2))
+        for numofbinsx in range(hprimary_sub_rebinned.GetNbinsX()):
+            for numofbinsy in range(hprimary_sub_rebinned.GetNbinsY()):
+                for numofbinsz in range(hprimary_sub_rebinned.GetNbinsZ()):
+                    # To check if histogram info hasn't changed
+                    primbincont = hprimary_sub_rebinned.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    primbinconterr = hprimary_sub_rebinned.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    secbincont = hist3D_secondary_rebinned[i].GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    secbinconterr = hist3D_secondary_rebinned[i].GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    prop_uncer = sqrt(pow(primbinconterr, 2) + pow(secbinconterr, 2))
 
-                        # Info before scaling
-                        primbincontraw = hprim_con_n_Err.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        primbinconterrorraw = hprim_con_n_Err.GetBinError(numofbinsx, numofbinsy, numofbinsz)
-                        secbincontraw = hsec_con_n_Err_unsc.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        secbinconterrorraw = hsec_con_n_Err_unsc.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    # Info before scaling
+                    primbincontraw = hprim_con_n_Err.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    primbinconterrorraw = hprim_con_n_Err.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    secbincontraw = hsec_con_n_Err_unsc.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    secbinconterrorraw = hsec_con_n_Err_unsc.GetBinError(numofbinsx, numofbinsy, numofbinsz)
 
-                        # Info after scaling
-                        secbincontscaled = hsec_con_n_Err_scaled.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
-                        secbinconterrorscaled_corr = hsec_con_n_Err_scaled.GetBinError(numofbinsx, numofbinsy, numofbinsz)
+                    # Info after scaling
+                    secbincontscaled = hsec_con_n_Err_scaled.GetBinContent(numofbinsx, numofbinsy, numofbinsz)
+                    secbinconterrorscaled_corr = hsec_con_n_Err_scaled.GetBinError(numofbinsx, numofbinsy, numofbinsz)
 
-                        # Propagating uncertainty
-                        prim_minus_sec = primbincontraw - secbincontscaled
-                        prop_uncertainty = sqrt(pow(primbinconterrorraw, 2) + pow(secbinconterrorscaled_corr, 2))
+                    # Propagating uncertainty
+                    prim_minus_sec = primbincontraw - secbincontscaled
+                    prop_uncertainty = sqrt(pow(primbinconterrorraw, 2) + pow(secbinconterrorscaled_corr, 2))
 
-                        error_scaling_sec = secbincontscaled * sqrt(
+                    error_scaling_sec = secbincontscaled * sqrt(
                             pow((secbinconterrorscaled_corr / ScalefactorforbinUncertainty / secbincontscaled), 2) +
                             pow((Scalefactor_error / Scalefactor), 2)
                         )
-                        prop_uncert_total = sqrt(pow(primbinconterrorraw, 2) + pow(error_scaling_sec, 2))
+                    prop_uncert_total = sqrt(pow(primbinconterrorraw, 2) + pow(error_scaling_sec, 2))
 
-                        if primbincontraw > 0 and secbincontraw > 0:
-                            hprimary_sub_rebinned.SetBinContent(numofbinsx, numofbinsy, numofbinsz, prim_minus_sec)
-                            # hprimary_sub_rebinned.SetBinError(numofbinsx, numofbinsy, numofbinsz, prop_uncertainty)
-                            hprimary_sub_rebinned.SetBinError(numofbinsx, numofbinsy, numofbinsz, prop_uncert_total)
-                            hprimary_sub_rebinned.SetDrawOption("box")
+                    if primbincontraw > 0 and secbincontraw > 0:
+                        hprimary_sub_rebinned.SetBinContent(numofbinsx, numofbinsy, numofbinsz, prim_minus_sec)
+                        # hprimary_sub_rebinned.SetBinError(numofbinsx, numofbinsy, numofbinsz, prop_uncertainty)
+                        hprimary_sub_rebinned.SetBinError(numofbinsx, numofbinsy, numofbinsz, prop_uncert_total)
+                        hprimary_sub_rebinned.SetDrawOption("box")
         
-                        if primbincontraw > 0 and numofbinsx <= 0 and numofbinsy <= 3:
-                            # Few lines to check scaling
-                            # print("***check subtraction...")
-                            print(f"***bin x,y,z = {numofbinsx},{numofbinsy},{numofbinsz}, prim bincont = {primbincontraw}, error raw = {primbinconterrorraw}, %error = {(primbinconterrorraw / primbincontraw) * 100}, error cal = {sqrt(primbincontraw)}, sec {secondary[i]}, bincont = {secbincontraw}, error = {secbinconterrorraw}, cal error = {sqrt(secbincontraw)}, scaled sec bincont = {secbincontscaled}, scaled sec error = {(secbinconterrorscaled_corr / ScalefactorforbinUncertainty)}, total scaling error (scalef err + bincont err) = {error_scaling_sec}, bincont of 114 af {secondary[i]} sub = {prim_minus_sec}, error (prop_uncert) = {prop_uncert_total}, %error = {(prop_uncert_total / prim_minus_sec) * 100}")
-                            # To check to be sure hist info hasn't changed
-                            # print("^^^bin xyz ", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont =", primbincont, ", error =", primbinconterr, ", sec =", secbincont, ", error =", secbinconterr, ", prop error =", prop_uncer)
+                    if primbincontraw > 0 and numofbinsx <= 0 and numofbinsy <= 3:
+                        # Few lines to check scaling
+                        # print("***check subtraction...")
+                        print(f"***bin x,y,z = {numofbinsx},{numofbinsy},{numofbinsz}, prim bincont = {primbincontraw}, error raw = {primbinconterrorraw}, %error = {(primbinconterrorraw / primbincontraw) * 100}, error cal = {sqrt(primbincontraw)}, sec {secondary[i]}, bincont = {secbincontraw}, error = {secbinconterrorraw}, cal error = {sqrt(secbincontraw)}, scaled sec bincont = {secbincontscaled}, scaled sec error = {(secbinconterrorscaled_corr / ScalefactorforbinUncertainty)}, total scaling error (scalef err + bincont err) = {error_scaling_sec}, bincont of 114 af {secondary[i]} sub = {prim_minus_sec}, error (prop_uncert) = {prop_uncert_total}, %error = {(prop_uncert_total / prim_minus_sec) * 100}")
+                        # To check to be sure hist info hasn't changed
+                        # print("^^^bin xyz ", numofbinsx, ",", numofbinsy, ",", numofbinsz, ", prim bincont =", primbincont, ", error =", primbinconterr, ", sec =", secbincont, ", error =", secbinconterr, ", prop error =", prop_uncer)
         
         print()
 
@@ -973,21 +973,21 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
 
     #chat gpt said "adjust canvas division according to your needs"
     
-    vhprim_unclean.resize(Cd114_low.size());
-    vhprim_Cdsub.resize(Cd114_low.size());
-    vhprim_clean.resize(Cd114_low.size());
-    vhprim_uncleanclone.resize(Cd114_low.size());
-    vhprim_Cdsubclone.resize(Cd114_low.size());
-    vhprim_cleanclone.resize(Cd114_low.size());
-    vhprim_yield.resize(Cd114_low.size());
+    vhprim_unclean.resize(Cd114_low.size())
+    vhprim_Cdsub.resize(Cd114_low.size())
+    vhprim_clean.resize(Cd114_low.size())
+    vhprim_uncleanclone.resize(Cd114_low.size())
+    vhprim_Cdsubclone.resize(Cd114_low.size())
+    vhprim_cleanclone.resize(Cd114_low.size())
+    vhprim_yield.resize(Cd114_low.size())
 
-    vhprim_unclean_rebinned.resize(Cd114_low.size());
-    vhprim_Cdsub_rebinned.resize(Cd114_low.size());
-    vhprim_clean_rebinned.resize(Cd114_low.size());
-    vhprim_unclean_rebinnedclone.resize(Cd114_low.size());
-    vhprim_Cdsub_rebinnedclone.resize(Cd114_low.size());
-    vhprim_clean_rebinnedclone.resize(Cd114_low.size());
-    vhprim_yield_rebinned.resize(Cd114_low.size());
+    vhprim_unclean_rebinned.resize(Cd114_low.size())
+    vhprim_Cdsub_rebinned.resize(Cd114_low.size())
+    vhprim_clean_rebinned.resize(Cd114_low.size())
+    vhprim_unclean_rebinnedclone.resize(Cd114_low.size())
+    vhprim_Cdsub_rebinnedclone.resize(Cd114_low.size())
+    vhprim_clean_rebinnedclone.resize(Cd114_low.size())
+    vhprim_yield_rebinned.resize(Cd114_low.size())
 
     for qvwin in range(len(Cd114_low)):
         vhprim_unclean[qvwin].resize(len(ba_low))

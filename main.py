@@ -5,9 +5,9 @@
 import ROOT
 import sys
 from protonscalers import protonscalers
+from yieldsubtract import yieldsubtract
 
 def main():
-    ROOT.gStyle.SetOptStat(01)
     mainfout = ROOT.TFile("/data/lansce/analysis/yields/mainout_jr2514.root", "RECREATE")
     print("\n\n******************** READING IN HISTOGRAMS  *************************\n\n")
 
@@ -133,10 +133,10 @@ def main():
     print("primary 3D histogram for", primname, "is loaded" )
 
     # get sub and background scattering isotope 3d histograms
-    hist3D_sub = []
+    hist3D_subisotope = []
     for i in range(len(subisotope)):
         subhist[i] = sub_file[i].Get("En_Etot_Mcl")
-        hist3D_sub.append(subhist[i])
+        hist3D_subisotope.append(subhist[i])
         print("subordinate isotope 3D histogram for", subname[i], "is loaded" )
     
     hist3D_backgrscat = []
@@ -153,6 +153,9 @@ def main():
     #uses protonscalers()  function
     for i in range(len(subisotope)):
         ratios.append(protonscalers(primaryisotope, subisotope[i]))
+
+    #subtraction
+    yieldsubtract()
     
 
 
