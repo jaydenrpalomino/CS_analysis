@@ -1,0 +1,163 @@
+Date and time of analysis:  02-12-2025 08:50
+
+
+***Contaminant Subtraction***
+ratios length 4
+ratio of proton scalers: 114/110 = 0.8858010654308496
+ratio of proton scalers: 114/111 = 0.9592297455439841
+ratio of proton scalers: 114/112 = 0.32679691394044336
+ratio of proton scalers: 114/113 = 13.902626826085214
+Subisotope Histogram Name (before alteration): hsub3D_orig_Cd110
+X-axis Bins: 1800, Range: (0.004999999999999999, 4999999.999998302)
+Y-axis Bins: 200, Range: (0.0, 20.0)
+Z-axis Bins: 20, Range: (0.0, 20.0)
+X-axis first bin low edge: 0.004999999999999999
+Y-axis first bin low edge: 0.0
+Z-axis first bin low edge: 0.0
+
+
+***subisotope is = 110Cd
+calculating Scalefactor:
+ratio 0.8858010654308496
+primary_assay (percent of sub in primary) 0.086
+subisotope Cd110 assay (percent of sub in sub) 97.36
+primary targmass 98.0
+subisotope Cd110 molar mass 109.90300661
+subisotope Cd110 targmass 96.4 mg
+Scalefactor = ((0.8858010654308496 * 0.086) /97.36) * (98.0 * 109.90300661) / (96.4 * 113.90336509)
+Scalefactor for 110Cd = 0.000767496042705634
+
+calculating Scalefactor uncertainty:
+Scalefactor_error = math.sqrt(math.pow(Scalefactor, 2) * (math.pow((0.003 / 0.086), 2) + math.pow((0.02 / 97.36), 2) + math.pow((0.1 / 98.0), 2) + math.pow((0.1 / 96.4), 2)))
+Scalefactor_error = math.sqrt(math.pow(0.000767496042705634, 2) * (math.pow((0.003 / 0.086), 2) + math.pow((0.02 / 97.36), 2) + math.pow((0.1 / 98.0), 2) + math.pow((0.1 / 96.4), 2)))
+Scalefactor uncertainty for 110Cd = 2.679686357940112e-05
+Scalefactor for bin uncertainty = 1.0349146602566637%
+
+Scaling 110's histogram by 0.000767496042705634
+***bin x,y,z = 0 , 2 , 2 , prim bincont = 824484.0 , error raw = 908.0110131490696 , %error = 0.11013082281148812 , error cal = 908.0110131490696 , sub 110 , bincont = 467613.0 , error = 683.8223453500185 , cal error = 683.8223453500185 , scaled sub bincont = 358.89111328125 , scaled sub error = 0.5248309439698245 , total scaling error (scalef err + bincont err) = 12.54154750203985 , bincont of 114 af 110 sub = 824125.1088867188 , error (prop_uncert) = 908.097621632028 , %error = 0.1101892918732624
+***bin x,y,z = 0 , 3 , 2 , prim bincont = 2866383.0 , error raw = 1693.0395742569044 , %error = 0.05906536475610218 , error cal = 1693.0395742569044 , sub 110 , bincont = 3524755.0 , error = 1877.4330880220473 , cal error = 1877.4330880220473 , scaled sub bincont = 2705.235595703125 , scaled sub error = 1.4409224655015394 , total scaling error (scalef err + bincont err) = 94.46337212682896 , bincont of 114 af 110 sub = 2863677.764404297 , error (prop_uncert) = 1695.6728247729784 , %error = 0.05921311559038881
+****bin x,y,z = 0 , 2 , 2 , prim bincont bf 110 sub = 824484.0 , error = 908.0110131490696 , error cal = 908.0110131490696 , %error = 0.11013082281148812 , prim bincont af 110 sub = 824125.125 , error = 908.097621632028 , error cal = 907.8133756450165 , %error = 0.1101892897188431
+****bin x,y,z = 0 , 3 , 2 , prim bincont bf 110 sub = 2866383.0 , error = 1693.0395742569044 , error cal = 1693.0395742569044 , %error = 0.05906536475610218 , prim bincont af 110 sub = 2863677.75 , error = 1695.6728247729784 , error cal = 1692.2404527725957 , %error = 0.059213115888230736
+Subisotope Histogram Name (before alteration): hsub3D_orig_Cd111
+X-axis Bins: 1800, Range: (0.004999999999999999, 4999999.999998302)
+Y-axis Bins: 200, Range: (0.0, 20.0)
+Z-axis Bins: 20, Range: (0.0, 20.0)
+X-axis first bin low edge: 0.004999999999999999
+Y-axis first bin low edge: 0.0
+Z-axis first bin low edge: 0.0
+
+
+***subisotope is = 111Cd
+calculating Scalefactor:
+ratio 0.9592297455439841
+primary_assay (percent of sub in primary) 0.183
+subisotope Cd111 assay (percent of sub in sub) 96.63
+primary targmass 98.0
+subisotope Cd111 molar mass 110.90418287
+subisotope Cd111 targmass 95.8 mg
+Scalefactor = ((0.9592297455439841 * 0.183) /96.63) * (98.0 * 110.90418287) / (95.8 * 113.90336509)
+Scalefactor for 111Cd = 0.0018093962506031775
+
+calculating Scalefactor uncertainty:
+Scalefactor_error = math.sqrt(math.pow(Scalefactor, 2) * (math.pow((0.005 / 0.183), 2) + math.pow((0.05 / 96.63), 2) + math.pow((0.1 / 98.0), 2) + math.pow((0.1 / 95.8), 2)))
+Scalefactor_error = math.sqrt(math.pow(0.0018093962506031775, 2) * (math.pow((0.005 / 0.183), 2) + math.pow((0.05 / 96.63), 2) + math.pow((0.1 / 98.0), 2) + math.pow((0.1 / 95.8), 2)))
+Scalefactor uncertainty for 111Cd = 4.9516413973799506e-05
+Scalefactor for bin uncertainty = 1.0273662631705425%
+
+Scaling 111's histogram by 0.0018093962506031775
+***bin x,y,z = 0 , 2 , 2 , prim bincont = 824125.125 , error raw = 908.097621632028 , %error = 0.1101892897188431 , error cal = 907.8133756450165 , sub 111 , bincont = 438075.0 , error = 661.8723441873062 , cal error = 661.8723441873062 , scaled sub bincont = 792.6512451171875 , scaled sub error = 1.1975893379504476 , total scaling error (scalef err + bincont err) = 21.724936308389704 , bincont of 114 af 111 sub = 823332.4737548828 , error (prop_uncert) = 908.357453468264 , %error = 0.11032693139450907
+***bin x,y,z = 0 , 3 , 2 , prim bincont = 2863677.75 , error raw = 1695.6728247729784 , %error = 0.059213115888230736 , error cal = 1692.2404527725957 , sub 111 , bincont = 3336882.0 , error = 1826.7134422234922 , cal error = 1826.7134422234922 , scaled sub bincont = 6037.74169921875 , scaled sub error = 3.305248453285611 , total scaling error (scalef err + bincont err) = 165.26348387471714 , bincont of 114 af 111 sub = 2857640.0083007812 , error (prop_uncert) = 1703.7072365215747 , %error = 0.05961937933304057
+****bin x,y,z = 0 , 2 , 2 , prim bincont bf 111 sub = 824125.125 , error = 908.097621632028 , error cal = 907.8133756450165 , %error = 0.1101892897188431 , prim bincont af 111 sub = 823332.5 , error = 908.357453468264 , error cal = 907.3767133886564 , %error = 0.11032692787765139
+****bin x,y,z = 0 , 3 , 2 , prim bincont bf 111 sub = 2863677.75 , error = 1695.6728247729784 , error cal = 1692.2404527725957 , %error = 0.059213115888230736 , prim bincont af 111 sub = 2857640.0 , error = 1703.7072365215747 , error cal = 1690.4555599009398 , %error = 0.05961937950622104
+Subisotope Histogram Name (before alteration): hsub3D_orig_Cd112
+X-axis Bins: 1800, Range: (0.004999999999999999, 4999999.999998302)
+Y-axis Bins: 200, Range: (0.0, 20.0)
+Z-axis Bins: 20, Range: (0.0, 20.0)
+X-axis first bin low edge: 0.004999999999999999
+Y-axis first bin low edge: 0.0
+Z-axis first bin low edge: 0.0
+
+
+***subisotope is = 112Cd
+calculating Scalefactor:
+ratio 0.32679691394044336
+primary_assay (percent of sub in primary) 0.37
+subisotope Cd112 assay (percent of sub in sub) 98.27
+primary targmass 98.0
+subisotope Cd112 molar mass 111.90276287
+subisotope Cd112 targmass 95.7 mg
+Scalefactor = ((0.32679691394044336 * 0.37) /98.27) * (98.0 * 111.90276287) / (95.7 * 113.90336509)
+Scalefactor for 112Cd = 0.0012378758981813431
+
+calculating Scalefactor uncertainty:
+Scalefactor_error = math.sqrt(math.pow(Scalefactor, 2) * (math.pow((0.01 / 0.37), 2) + math.pow((0.01 / 98.27), 2) + math.pow((0.1 / 98.0), 2) + math.pow((0.1 / 95.7), 2)))
+Scalefactor_error = math.sqrt(math.pow(0.0012378758981813431, 2) * (math.pow((0.01 / 0.37), 2) + math.pow((0.01 / 98.27), 2) + math.pow((0.1 / 98.0), 2) + math.pow((0.1 / 95.7), 2)))
+Scalefactor uncertainty for 112Cd = 3.3505156395165446e-05
+Scalefactor for bin uncertainty = 1.0270666521938026%
+
+Scaling 112's histogram by 0.0012378758981813431
+***bin x,y,z = 0 , 2 , 2 , prim bincont = 823332.5 , error raw = 908.357453468264 , %error = 0.11032692787765139 , error cal = 907.3767133886564 , sub 112 , bincont = 1632166.0 , error = 1277.5625229318525 , cal error = 1277.5625229318525 , scaled sub bincont = 2020.4189453125 , scaled sub error = 1.5814638555570897 , total scaling error (scalef err + bincont err) = 54.70883927746017 , bincont of 114 af 112 sub = 821312.0810546875 , error (prop_uncert) = 910.0034727221849 , %error = 0.11079874431575443
+***bin x,y,z = 0 , 3 , 2 , prim bincont = 2857640.0 , error raw = 1703.7072365215747 , %error = 0.05961937950622104 , error cal = 1690.4555599009398 , sub 112 , bincont = 9626803.0 , error = 3102.7089776516264 , cal error = 3102.7089776516264 , scaled sub bincont = 11916.787109375 , scaled sub error = 3.840768662505824 , total scaling error (scalef err + bincont err) = 322.5703983249222 , bincont of 114 af 112 sub = 2845723.212890625 , error (prop_uncert) = 1733.9752044511708 , %error = 0.06093267246078496
+****bin x,y,z = 0 , 2 , 2 , prim bincont bf 112 sub = 823332.5 , error = 908.357453468264 , error cal = 907.3767133886564 , %error = 0.11032692787765139 , prim bincont af 112 sub = 821312.0625 , error = 910.0034727221849 , error cal = 906.262689566331 , %error = 0.11079874681886642
+****bin x,y,z = 0 , 3 , 2 , prim bincont bf 112 sub = 2857640.0 , error = 1703.7072365215747 , error cal = 1690.4555599009398 , %error = 0.05961937950622104 , prim bincont af 112 sub = 2845723.25 , error = 1733.9752044511708 , error cal = 1686.9271620316035 , %error = 0.06093267166619842
+Subisotope Histogram Name (before alteration): hsub3D_orig_Cd113
+X-axis Bins: 1800, Range: (0.004999999999999999, 4999999.999998302)
+Y-axis Bins: 200, Range: (0.0, 20.0)
+Z-axis Bins: 20, Range: (0.0, 20.0)
+X-axis first bin low edge: 0.004999999999999999
+Y-axis first bin low edge: 0.0
+Z-axis first bin low edge: 0.0
+
+
+***subisotope is = 113Cd
+calculating Scalefactor:
+ratio 13.902626826085214
+primary_assay (percent of sub in primary) 0.48
+subisotope Cd113 assay (percent of sub in sub) 95.1
+primary targmass 98.0
+subisotope Cd113 molar mass 112.90440813
+subisotope Cd113 targmass 10.7 mg
+Scalefactor = ((13.902626826085214 * 0.48) /95.1) * (98.0 * 112.90440813) / (10.7 * 113.90336509)
+Scalefactor for 113Cd = 0.6370510379986345
+
+calculating Scalefactor uncertainty:
+Scalefactor_error = math.sqrt(math.pow(Scalefactor, 2) * (math.pow((0.01 / 0.48), 2) + math.pow((0.05 / 95.1), 2) + math.pow((0.1 / 98.0), 2) + math.pow((0.1 / 10.7), 2)))
+Scalefactor_error = math.sqrt(math.pow(0.6370510379986345, 2) * (math.pow((0.01 / 0.48), 2) + math.pow((0.05 / 95.1), 2) + math.pow((0.1 / 98.0), 2) + math.pow((0.1 / 10.7), 2)))
+Scalefactor uncertainty for 113Cd = 0.01456451531285192
+Scalefactor for bin uncertainty = 1.022862399468978%
+
+Scaling 113's histogram by 0.6370510379986345
+***bin x,y,z = 0 , 2 , 2 , prim bincont = 821312.0625 , error raw = 910.0034727221849 , %error = 0.11079874681886642 , error cal = 906.262689566331 , sub 113 , bincont = 46971.0 , error = 216.72794005388414 , cal error = 216.72794005388414 , scaled sub bincont = 29922.923828125 , scaled sub error = 138.06675917463272 , total scaling error (scalef err + bincont err) = 697.9030736544033 , bincont of 114 af 113 sub = 791389.138671875 , error (prop_uncert) = 1146.8108041794426 , %error = 0.1449111123895437
+***bin x,y,z = 0 , 3 , 2 , prim bincont = 2845723.25 , error raw = 1733.9752044511708 , %error = 0.06093267166619842 , error cal = 1686.9271620316035 , sub 113 , bincont = 158940.0 , error = 398.67279816912514 , cal error = 398.67279816912514 , scaled sub bincont = 101252.890625 , scaled sub error = 253.97491989546128 , total scaling error (scalef err + bincont err) = 2328.7746446392125 , bincont of 114 af 113 sub = 2744470.359375 , error (prop_uncert) = 2903.4223521847402 , %error = 0.10579171832797417
+****bin x,y,z = 0 , 2 , 2 , prim bincont bf 113 sub = 821312.0625 , error = 910.0034727221849 , error cal = 906.262689566331 , %error = 0.11079874681886642 , prim bincont af 113 sub = 791389.125 , error = 1146.8108041794426 , error cal = 889.6005423784318 , %error = 0.14491111489299813
+****bin x,y,z = 0 , 3 , 2 , prim bincont bf 113 sub = 2845723.25 , error = 1733.9752044511708 , error cal = 1686.9271620316035 , %error = 0.06093267166619842 , prim bincont af 113 sub = 2744470.25 , error = 2903.4223521847402 , error cal = 1656.6442738258568 , %error = 0.10579172254407714
+Subisotope Histogram Name (after scaling): hsub3D_orig_Cd110
+X-axis Bins: 1800, Range: (0.004999999999999999, 4999999.999998302)
+Y-axis Bins: 200, Range: (0.0, 20.0)
+Z-axis Bins: 20, Range: (0.0, 20.0)
+X-axis first bin low edge: 0.004999999999999999
+Y-axis first bin low edge: 0.0
+Z-axis first bin low edge: 0.0
+Subisotope Histogram Name (after scaling): hsub3D_orig_Cd111
+X-axis Bins: 1800, Range: (0.004999999999999999, 4999999.999998302)
+Y-axis Bins: 200, Range: (0.0, 20.0)
+Z-axis Bins: 20, Range: (0.0, 20.0)
+X-axis first bin low edge: 0.004999999999999999
+Y-axis first bin low edge: 0.0
+Z-axis first bin low edge: 0.0
+Subisotope Histogram Name (after scaling): hsub3D_orig_Cd112
+X-axis Bins: 1800, Range: (0.004999999999999999, 4999999.999998302)
+Y-axis Bins: 200, Range: (0.0, 20.0)
+Z-axis Bins: 20, Range: (0.0, 20.0)
+X-axis first bin low edge: 0.004999999999999999
+Y-axis first bin low edge: 0.0
+Z-axis first bin low edge: 0.0
+Subisotope Histogram Name (after scaling): hsub3D_orig_Cd113
+X-axis Bins: 1800, Range: (0.004999999999999999, 4999999.999998302)
+Y-axis Bins: 200, Range: (0.0, 20.0)
+Z-axis Bins: 20, Range: (0.0, 20.0)
+X-axis first bin low edge: 0.004999999999999999
+Y-axis first bin low edge: 0.0
+Z-axis first bin low edge: 0.0
+
+

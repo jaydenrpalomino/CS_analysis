@@ -21,7 +21,7 @@ primary_mass to primary_targmass
 changed function to yieldsubtract in yieldsubtract.py
 added primaryelement to the parameter list of yieldsubtract
 I'm going to make a runfile for yieldsubtract.py that is like main, but it is specific to the function.
-
+I'm  not changing the starting run file on protonscalers because I think there is a reason they skipped some that im just not aware of
  
 
 Questions:

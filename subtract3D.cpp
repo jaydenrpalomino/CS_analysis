@@ -415,10 +415,10 @@ void subtract3D(TH3D* &hist3D_primary, vector<TH3D*> &hist3D_secondary, int prim
 	    //info after scaling
 	    secbincontscaled = hist3D_secondary_orig[i]->GetBinContent(numofbinsx,numofbinsy,numofbinsz);
 	    secbinconterrorscaled = hist3D_secondary_orig[i]->GetBinError(numofbinsx,numofbinsy,numofbinsz);
-	    secbinconterrorscaled_corr = secbinconterrorscaled * ScalefactorforbinUncertainty;
+	    secbinconterrorscaled_corr = secbinconterrorscaled * ScalefactorforbinUncertainty; // correction
 
-	    hsec_con_n_Err_scaled->SetBinContent(numofbinsx,numofbinsy,numofbinsz,secbincontscaled);
-	    hsec_con_n_Err_scaled->SetBinError(numofbinsx,numofbinsy,numofbinsz,secbinconterrorscaled_corr);
+	    hsec_con_n_Err_scaled->SetBinContent(numofbinsx,numofbinsy,numofbinsz,secbincontscaled); //scaled bin content
+	    hsec_con_n_Err_scaled->SetBinError(numofbinsx,numofbinsy,numofbinsz,secbinconterrorscaled_corr); // adjusted error
 
 	    /*if(primbincontraw > 0 && numofbinsx <= 0  && numofbinsy <= 3){ //few lines to check scaling ...
 	      cout << "**check scaling..." << endl;
@@ -428,7 +428,7 @@ void subtract3D(TH3D* &hist3D_primary, vector<TH3D*> &hist3D_secondary, int prim
 	    /*if(primbincontraw > 0){  //text file 
 	      output_file << "bin x,y,z = " << numofbinsx << "," << numofbinsy << "," << numofbinsz << ", prim bincont = " << primbincontraw << ", error raw = " << primbinconterrorraw << ", error cal = " << sqrt(primbincontraw) << ", sec " << secondary[i] << ", bincont = " << secbincontraw << ", error = " << secbinconterrorraw << ", cal error = " << sqrt(secbincontraw) << ", scaled sec bincont = " << secbincontscaled << ", scaled sec error = " << secbinconterrorscaled << ", scaled sec error corrected = " << secbinconterrorscaled_corr << endl;
 	      }*/
-	    hist3D_secondary_orig[i]->SetBinContent(numofbinsx,numofbinsy,numofbinsz,secbincontscaled);
+	    hist3D_secondary_orig[i]->SetBinContent(numofbinsx,numofbinsy,numofbinsz,secbincontscaled); // updated with new scaled values
 	    hist3D_secondary_orig[i]->SetBinError(numofbinsx,numofbinsy,numofbinsz,secbinconterrorscaled_corr);
 	  }
 	}

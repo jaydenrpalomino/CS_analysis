@@ -966,6 +966,8 @@ def subtract3D(hist3D_primary, hist3D_secondary, primary, secondary, ratios, nor
     vhprim_Cdsub_rebinnedclone = []
     vhprim_clean_rebinned = []
     vhprim_clean_rebinnedclone = []
+    vhprim_yield = []
+    vhprim_yield_rebinned = []
 
     # Create the canvas
     canvas = TCanvas("subtraction_checks", "Subtraction Checks", 800, 600)

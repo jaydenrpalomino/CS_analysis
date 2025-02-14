@@ -1,0 +1,235 @@
+---
+# analysis settings
+
+yearofdata: 2019 # what year of data are you analyzing?
+do_yield_subtraction: true
+do_backg_subtraction: false
+sumhists_primary: false # make true if you need to sum histograms, if process to sum hists is not long, can make true always
+sumhists_subisotope: false
+sumhists_backg: false
+do_rebinned_subtraction: false # feature of Tutu's code, needs some work to convert properly to python
+do_diagnostics: false #feature of Tutu's code, needs some work
+
+
+#2018 run information
+year2018:
+  runnums:
+    startrun_Cd114: [108038, 108256, 108589]   # all 2018 data for Cd 114
+    endrun_Cd114:   [108121, 108473, 108771]   # all 2018 data for Cd 114
+    startrun_Cd112: [108181]  # all 2018 data for Cd 112
+    endrun_Cd112:   [108253]  # all 2018 data for Cd 112
+    startrun_Cd113: [108124]  # all 2018 data for Cd 113
+    endrun_Cd113:   [108178]  # all 2018 data for Cd 113
+    startrun_Cd110: [116389, 116586]  # all 2018 data for Cd 110
+    endrun_Cd110:   [116414, 116603]  # all 2018 data for Cd 110
+    startrun_Cd111: [116417, 116615]  # all 2018 data for Cd 111
+    endrun_Cd111:   [116443, 116631]  # all 2018 data for Cd 111
+    startrun_Pb208: [107992, 108476]  # all 2018 data for Pb 208
+    endrun_Pb208:   [108026, 108560]  # all 2018 data for Pb 208
+
+  protonscalers_countthreshold: 1000000
+
+  histnames:
+    stage0prefix: "Stage0_Histograms_Run_"
+    stage0suffix: "_500ns_CW_0ns_CBT_0ns_DEBT.root"
+    stage1prefix: "Stage1_Histograms_Run_"
+    stage1suffix: "_10ns_CW_0ns_CBT_0ns_DEBT.root"
+
+  filepaths:
+    pathtofiles_forprotonscalers: "/home/jr2514/DANCE/DANCE_Analysis/stage0_root/" #protonscalers
+    pathtofiles_forsum: "/home/jr2514/DANCE/DANCE_Analysis/stage1_root/" #sum_hists
+    #sumfilepath_Cd114: "/data/lansce/analysis/summed_files/Sum_114Cd_all_2018_threshold_180keV.root"
+    #sumfilepath_Cd112: "/data/lansce/analysis/summed_files/Sum_112Cd_all_2018_threshold_180keV.root"
+    #sumfilepath_Cd113: "/data/lansce/analysis/summed_files/Sum_113Cd_all_2018_threshold_180keV.root"
+    sumfilepath_Cd114: "/data2/lansce/jr2514/summed_files/Sum_Cd114_2018.root"
+    sumfilepath_Cd112: "/data2/lansce/jr2514/summed_files/Sum_Cd112_2018.root"
+    sumfilepath_Cd113: "/data2/lansce/jr2514/summed_files/Sum_Cd113_2018.root"
+    sumfilepath_Pb208: "/data2/lansce/jr2514/summed_files/Sum_Pb208_2018.root"
+
+    
+    contam_subtr_Cd114: "/data2/lansce/jr2514/yields/Cd114_contamsubtract_2018.root"
+    backg_subtr_Cd114:  "/data2/lansce/jr2514/yields/Cd114_contam_and_backg_subtracted_2018.root"
+
+  qvalue_windows: 
+    Cd114_low:  [4.4, 4.4, 5.1, 5.1, 5.2]
+    Cd114_high: [6.9, 7.2, 6.9, 7.2, 7.2]
+    Cd114_lowbinE: 5.8 #cutting on q-value for projx hist
+    Cd114_highbinE: 6.5
+
+  checkbins: [661, 756, 842, 910, 1160, 1515] #bin numbers at which scaling factors are checked
+  ba_low: [7.50, 7.50, 8.50] #Barium integration ranges
+  ba_high: [8.50, 9.00, 9.50]
+
+  vEnlow: [35.0, 56.098, 121.323, 461.0, 232.0, 537.0, 666.739] #for Cd114? #1st & 4th non-res regions,2nd and 3rd on resonance 5th edge of big res, 6th small res
+  vEnhigh: [45.0, 56.7471, 122.713, 490.0, 242.0, 574.0, 674.437]
+
+  vmultlow: [3, 3] #vector of multiplicities; mult range for diagnostic and yield determination (list is bin numbers: bin3 corresponds to multiplicity 2)
+  vmulthigh: [6, 7]
+
+  #what element of the qvalue window, ba range, and multiplicity vectors do you want to produce a yield for (line 856 in backg_subtract.py)
+  yieldqval: 3
+  yieldbarange: 2
+  yieldmult: 1  
+
+  backg_sample: 'Pb208' #sample used for background scatter subtraction
+
+  backg_subtraction:
+    lower_bound: 0.005 #ba peak integration boundaries
+    upper_bound: 5e6
+    Cd114_low: 5.1 #q-value windows
+    Cd114_high: 6.8
+    multprojlow: 3.0
+    multprojhigh: 7.0
+    scaling_outfile: "/home/jr2514/Lansce Data Analysis/lansce_analysis/diceboxinput/pbdiceinput_jr2514_2018.txt"
+
+#2019 run information
+year2019:
+  runnums:
+    startrun_Cd114: [116501, 116524]  # all 2019 data for Cd 114    #116523 does not exist
+    endrun_Cd114:   [116522, 116542]  # all 2019 data for Cd 114
+    startrun_Cd113: [116487]  # all 2019 data for Cd 113
+    endrun_Cd113:   [116500]  # all 2019 data for Cd 113
+    startrun_Cd112: [116268, 116445]  # all 2019 data for Cd 112
+    endrun_Cd112:   [116362, 116486]  # all 2019 data for Cd 112
+    startrun_Cd111: [116416, 116614]  # all 2019 data for Cd 111
+    endrun_Cd111:   [116444, 116632]  # all 2019 data for Cd 111
+    startrun_Cd110: [116388, 116585]  # all 2019 data for Cd 110
+    endrun_Cd110:   [116415, 116604]  # all 2019 data for Cd 110
+    startrun_Pb208: [114127, 115834]  # all 2019 data for Pb 208
+    endrun_Pb208:   [114179, 115884]  # all 2019 data for Pb 208
+
+  protonscalers_countthreshold: 1000000
+
+  histnames:
+    stage0prefix: "Stage0_Histograms_Run_"
+    stage0suffix: "_500ns_CW_0ns_CBT_0ns_DEBT.root"
+    stage1prefix: "Stage1_Histograms_Run_"
+    stage1suffix: "_10ns_CW_0ns_CBT_0ns_DEBT.root"
+  
+  filepaths:
+    pathtofiles_forprotonscalers: "/home/jr2514/DANCE/DANCE_Analysis/stage0_root/" #protonscalers
+    pathtofiles_forsum: "/home/jr2514/DANCE/DANCE_Analysis/stage1_root/" #sum_hists
+    sumfilepath_Cd114: "/data2/lansce/jr2514/summed_files/Sum_Cd114_2019.root"
+    sumfilepath_Cd113: "/data2/lansce/jr2514/summed_files/Sum_Cd113_2019.root"
+    sumfilepath_Cd112: "/data2/lansce/jr2514/summed_files/Sum_Cd112_2019.root"
+    sumfilepath_Cd110: "/data2/lansce/jr2514/summed_files/Sum_Cd110_2019.root"
+    sumfilepath_Cd111: "/data2/lansce/jr2514/summed_files/Sum_Cd111_2019.root"
+    sumfilepath_Pb208: "/data2/lansce/jr2514/summed_files/Sum_Pb208_2019.root"
+
+    contam_subtr_Cd114: "/data2/lansce/jr2514/yields/Cd114_contamsubtract_2019.root" #unsubtracted and contaminate subtracted histograms go here
+    backg_subtr_Cd114:  "/data2/lansce/jr2514/yields/Cd114_contam_and_backg_subtracted_2019.root"
+  qvalue_windows: 
+    Cd114_low:  [4.4, 4.4, 5.1, 5.1, 5.2]
+    Cd114_high: [6.9, 7.2, 6.9, 7.2, 7.2]
+    Cd114_lowbinE: 5.8 #cutting on q-value for projx hist
+    Cd114_highbinE: 6.5
+
+  checkbins: [661, 756, 842, 910, 1160, 1515] #bin numbers at which scaling factors are checked
+  ba_low: [7.50, 7.50, 8.50] #Barium integration ranges
+  ba_high: [8.50, 9.00, 9.50]
+
+  vEnlow: [35.0, 56.098, 121.323, 461.0, 232.0, 537.0, 666.739] #for Cd114? #1st & 4th non-res regions,2nd and 3rd on resonance 5th edge of big res, 6th small res
+  vEnhigh: [45.0, 56.7471, 122.713, 490.0, 242.0, 574.0, 674.437]
+
+  vmultlow: [3, 3] #vector of multiplicities; mult range for diagnostic and yield determination (list is bin numbers: bin3 corresponds to multiplicity 2)
+  vmulthigh: [6, 7]
+
+  #what element of the qvalue window, ba range, and multiplicity vectors do you want to produce a yield for (line 856 in backg_subtract.py)
+  yieldqval: 3
+  yieldbarange: 2
+  yieldmult: 1  
+
+  backg_sample: 'Pb208' #sample used for background scatter subtraction
+
+  backg_subtraction:
+    lower_bound: 0.005 #ba peak integration boundaries
+    upper_bound: 5e6
+    Cd114_low: 5.1 #q-value windows
+    Cd114_high: 6.8
+    multprojlow: 3.0
+    multprojhigh: 7.0
+    scaling_outfile: "/home/jr2514/Lansce Data Analysis/lansce_analysis/diceboxinput/pbdiceinput_jr2514_2019.txt"
+
+
+#assay information (same samples for 2018 and 2019)
+assay:
+  percent_of_Cd110_in_Cd112_sample: 0.13000
+  percent_of_Cd111_in_Cd112_sample: 0.42000
+  percent_of_Cd112_in_Cd112_sample: 98.2700
+  percent_of_Cd113_in_Cd112_sample: 0.60000
+  percent_of_Cd114_in_Cd112_sample: 0.52000
+
+  percent_of_Cd110_in_Cd113_sample: 0.19000
+  percent_of_Cd111_in_Cd113_sample: 0.33000
+  percent_of_Cd112_in_Cd113_sample: 1.43000
+  percent_of_Cd113_in_Cd113_sample: 95.1000
+  percent_of_Cd114_in_Cd113_sample: 2.75000
+
+  percent_of_Cd110_in_Cd114_sample: 0.08600
+  percent_of_Cd111_in_Cd114_sample: 0.18300
+  percent_of_Cd112_in_Cd114_sample: 0.37000
+  percent_of_Cd113_in_Cd114_sample: 0.48000
+  percent_of_Cd114_in_Cd114_sample: 98.6900
+
+  percent_of_Cd110_in_Cd110_sample: 97.3600
+  percent_of_Cd111_in_Cd110_sample: 0.94000
+  percent_of_Cd112_in_Cd110_sample: 0.94000
+  percent_of_Cd113_in_Cd110_sample: 0.27000
+  percent_of_Cd114_in_Cd110_sample: 0.38000
+  
+  percent_of_Cd110_in_Cd111_sample: 0.73000
+  percent_of_Cd111_in_Cd111_sample: 96.6300
+  percent_of_Cd112_in_Cd111_sample: 1.61000
+  percent_of_Cd113_in_Cd111_sample: 0.42000
+  percent_of_Cd114_in_Cd111_sample: 0.52000
+assay_err:
+  percent_of_Cd110_in_Cd112_sample: 0.01000
+  percent_of_Cd111_in_Cd112_sample: 0.01000
+  percent_of_Cd112_in_Cd112_sample: 0.01000
+  percent_of_Cd113_in_Cd112_sample: 0.01000
+  percent_of_Cd114_in_Cd112_sample: 0.01000
+
+  percent_of_Cd110_in_Cd113_sample: 0.02000
+  percent_of_Cd111_in_Cd113_sample: 0.02000
+  percent_of_Cd112_in_Cd113_sample: 0.02000
+  percent_of_Cd113_in_Cd113_sample: 0.05000
+  percent_of_Cd114_in_Cd113_sample: 0.05000
+
+  percent_of_Cd110_in_Cd114_sample: 0.00300
+  percent_of_Cd111_in_Cd114_sample: 0.00500
+  percent_of_Cd112_in_Cd114_sample: 0.01000
+  percent_of_Cd113_in_Cd114_sample: 0.01000
+  percent_of_Cd114_in_Cd114_sample: 0.02000
+
+  percent_of_Cd110_in_Cd110_sample: 0.02000
+  percent_of_Cd111_in_Cd110_sample: 0.02000
+  percent_of_Cd112_in_Cd110_sample: 0.01000
+  percent_of_Cd113_in_Cd110_sample: 0.01000
+  percent_of_Cd114_in_Cd110_sample: 0.01000
+
+  percent_of_Cd110_in_Cd111_sample: 0.02000
+  percent_of_Cd111_in_Cd111_sample: 0.05000
+  percent_of_Cd112_in_Cd111_sample: 0.02000
+  percent_of_Cd113_in_Cd111_sample: 0.02000
+  percent_of_Cd114_in_Cd111_sample: 0.02000
+targetmass: #in mg
+  targmass_Cd114: 98.0000
+  targmass_Cd112: 95.7000
+  targmass_Cd113: 10.7000
+  targmass_Cd110: 96.4000
+  targmass_Cd111: 95.8000
+targetmass_err:
+  targmass_Cd114: 0.10000
+  targmass_Cd112: 0.10000
+  targmass_Cd113: 0.10000
+  targmass_Cd110: 0.10000
+  targmass_Cd111: 0.10000
+molarmass:
+  molarmass_Cd114: 113.90336509
+  molarmass_Cd112: 111.90276287
+  molarmass_Cd113: 112.90440813
+  molarmass_Cd111: 110.90418287
+  molarmass_Cd110: 109.90300661
+  molarmass_Cd108: 107.9041834
+  molarmass_Cd106: 105.9064599
+  molarmass_Cd116: 115.90476315
