@@ -1,0 +1,86 @@
+***Contaminant Subtraction***
+ratios length 2
+ratio of proton scalers: 114/112 = 4.744464104909574
+ratio of proton scalers: 114/113 = 6.480823565629088
+
+
+***subisotope is = 112Cd
+calculating Scalefactor:
+ratio 4.744464104909574
+primary_assay (percent of sub in primary) 0.37
+subisotope Cd112 assay (percent of sub in sub) 98.27
+primary targmass 98.0
+subisotope Cd112 molar mass 111.90276287
+subisotope Cd112 targmass 95.7 mg
+Scalefactor = ((4.744464104909574 * 0.37) /98.27) * (98.0 * 111.90276287) / (95.7 * 113.90336509)
+Scalefactor for 112Cd = 0.01797158270082198
+
+calculating Scalefactor uncertainty:
+Scalefactor_error = math.sqrt(math.pow(Scalefactor, 2) * (math.pow((0.01 / 0.37), 2) + math.pow((0.01 / 98.27), 2) + math.pow((0.1 / 98.0), 2) + math.pow((0.1 / 95.7), 2)))
+Scalefactor_error = math.sqrt(math.pow(0.01797158270082198, 2) * (math.pow((0.01 / 0.37), 2) + math.pow((0.01 / 98.27), 2) + math.pow((0.1 / 98.0), 2) + math.pow((0.1 / 95.7), 2)))
+Scalefactor uncertainty for 112Cd = 0.00048643057833530856
+Scalefactor for bin uncertainty = 1.0270666521938026%
+
+***bin x,y,z = 0 , 2 , 2 , prim bincont = 7627139.0 , error raw = 2761.7275390595646 , %error = 0.03620921998484051 , error cal = 2761.7275390595646 , sub 112 , bincont = 1556173.0 , error = 1247.4666328202932 , cal error = 1247.4666328202932 , scaled sub bincont = 27966.892578125 , scaled sub error = 22.418949758245827 , total scaling error (scalef err + bincont err) = 757.3020691179307 , bincont of 114 af 112 sub = 7599172.107421875 , error (prop_uncert) = 2863.676906337427 , %error = 0.03768406434091107
+***bin x,y,z = 0 , 3 , 2 , prim bincont = 42221092.0 , error raw = 6497.775927192319 , %error = 0.01538988126406659 , error cal = 6497.775927192319 , sub 112 , bincont = 8663049.0 , error = 2943.3057945106552 , cal error = 2943.3057945106552 , scaled sub bincont = 155688.703125 , scaled sub error = 52.89586349985679 , total scaling error (scalef err + bincont err) = 4214.3039524514925 , bincont of 114 af 112 sub = 42065403.296875 , error (prop_uncert) = 7744.7691898240755 , %error = 0.01841125624106266
+****bin x,y,z = 0 , 2 , 2 , prim bincont bf 112 sub = 7627139.0 , error = 2761.7275390595646 , error cal = 2761.7275390595646 , %error = 0.03620921998484051 , prim bincont af 112 sub = 7599172.0 , error = 2863.676906337427 , error cal = 2756.6595727437943 , %error = 0.0376840648736129
+****bin x,y,z = 0 , 3 , 2 , prim bincont bf 112 sub = 42221092.0 , error = 6497.775927192319 , error cal = 6497.775927192319 , %error = 0.01538988126406659 , prim bincont af 112 sub = 42065404.0 , error = 7744.7691898240755 , error cal = 6485.784763619588 , %error = 0.018411255933317733
+
+
+***subisotope is = 113Cd
+calculating Scalefactor:
+ratio 6.480823565629088
+primary_assay (percent of sub in primary) 0.48
+subisotope Cd113 assay (percent of sub in sub) 95.1
+primary targmass 98.0
+subisotope Cd113 molar mass 112.90440813
+subisotope Cd113 targmass 10.7 mg
+Scalefactor = ((6.480823565629088 * 0.48) /95.1) * (98.0 * 112.90440813) / (10.7 * 113.90336509)
+Scalefactor for 113Cd = 0.29696656834833435
+
+calculating Scalefactor uncertainty:
+Scalefactor_error = math.sqrt(math.pow(Scalefactor, 2) * (math.pow((0.01 / 0.48), 2) + math.pow((0.05 / 95.1), 2) + math.pow((0.1 / 98.0), 2) + math.pow((0.1 / 10.7), 2)))
+Scalefactor_error = math.sqrt(math.pow(0.29696656834833435, 2) * (math.pow((0.01 / 0.48), 2) + math.pow((0.05 / 95.1), 2) + math.pow((0.1 / 98.0), 2) + math.pow((0.1 / 10.7), 2)))
+Scalefactor uncertainty for 113Cd = 0.006789368314511204
+Scalefactor for bin uncertainty = 1.022862399468978%
+
+***bin x,y,z = 0 , 2 , 2 , prim bincont = 7599172.0 , error raw = 2863.676906337427 , %error = 0.0376840648736129 , error cal = 2756.6595727437943 , sub 113 , bincont = 1222830.0 , error = 1105.8164404637869 , cal error = 1105.8164404637869 , scaled sub bincont = 363139.625 , scaled sub error = 328.390513547701 , total scaling error (scalef err + bincont err) = 8308.735281575415 , bincont of 114 af 113 sub = 7236032.375 , error (prop_uncert) = 8788.385938452315 , %error = 0.12145310417371252
+***bin x,y,z = 0 , 3 , 2 , prim bincont = 42065404.0 , error raw = 7744.7691898240755 , %error = 0.018411255933317733 , error cal = 6485.784763619588 , sub 113 , bincont = 6795286.0 , error = 2606.776937139041 , cal error = 2606.776937139041 , scaled sub bincont = 2017972.75 , scaled sub error = 774.1256014717627 , total scaling error (scalef err + bincont err) = 46142.19332105188 , bincont of 114 af 113 sub = 40047431.25 , error (prop_uncert) = 46787.64211072164 , %error = 0.11683056977773484
+****bin x,y,z = 0 , 2 , 2 , prim bincont bf 113 sub = 7599172.0 , error = 2863.676906337427 , error cal = 2756.6595727437943 , %error = 0.0376840648736129 , prim bincont af 113 sub = 7236032.5 , error = 8788.385938452315 , error cal = 2689.987453502339 , %error = 0.12145310207565146
+****bin x,y,z = 0 , 3 , 2 , prim bincont bf 113 sub = 42065404.0 , error = 7744.7691898240755 , error cal = 6485.784763619588 , %error = 0.018411255933317733 , prim bincont af 113 sub = 40047432.0 , error = 46787.64211072164 , error cal = 6328.304038208025 , %error = 0.11683056758975616
+
+
+Now subtracting rebinned primary ...
+
+ratio of proton scalers 114/112 = 4.744464104909574
+ratio of proton scalers 114/113 = 6.480823565629088
+
+
+****subisotope is =112Cd
+primary_assay = 0.37 , subisotope_assay = 98.27
+calculating Scalefactor:
+Scalefactor = ((ratios[i] * primary_assay)/subisotope_assay) * (primary_mass * subisotope_molarmass[i])/(subisotope_targmass[i] * primary_molarmass);
+Scalefactor = ((4.744464104909574 * 0.37)/98.27) * (98.0 * 111.90276287)/(95.7 * 113.90336509)
+Scalefactor for 112Cd = 0.01797158270082198
+calculating Scalefactor uncertainty:
+Scalefactor_error = sqrt(pow(Scalefactor, 2) * (pow((primary_assay_err / primary_assay), 2) + pow((subisotope_assay_err / subisotope_assay), 2) + pow((primary_targmass_err / primary_targmass), 2) + pow((subisotope_targmass_err / subisotope_targmass[i]), 2)))
+Scalefactor_error = sqrt(pow(0.01797158270082198, 2) * (pow((0.01/0.37), 2) + pow((0.01/98.27), 2) + pow((0.1/98.0), 2) + pow((0.1/95.7), 2)))
+Scalefactor uncertainty for 112 = 0.00048643057833530856
+Scalefactor for bin uncertainty = 1.0270666521938026 %
+***bin x,y,z = 0,2,2, prim bincont = 7627139.0, error raw = 2761.7275390595646, %error = 0.03620921998484051, error cal = 2761.7275390595646, subisotope 112, bincont = 1556173.0, error = 1247.4666328202932, cal error = 1247.4666328202932, scaled subisotope bincont = 27966.892578125, scaled subisotope error = 22.418949758245827, total scaling error (scalef err + bincont err) = 757.3020691179307, bincont of 114 af 112 sub = 7599172.107421875, error (prop_uncert) = 2863.676906337427, %error = 0.03768406434091107
+***bin x,y,z = 0,3,2, prim bincont = 42221092.0, error raw = 6497.775927192319, %error = 0.01538988126406659, error cal = 6497.775927192319, subisotope 112, bincont = 8663049.0, error = 2943.3057945106552, cal error = 2943.3057945106552, scaled subisotope bincont = 155688.703125, scaled subisotope error = 52.89586349985679, total scaling error (scalef err + bincont err) = 4214.3039524514925, bincont of 114 af 112 sub = 42065403.296875, error (prop_uncert) = 7744.7691898240755, %error = 0.01841125624106266
+
+
+****subisotope is =113Cd
+primary_assay = 0.48 , subisotope_assay = 95.1
+calculating Scalefactor:
+Scalefactor = ((ratios[i] * primary_assay)/subisotope_assay) * (primary_mass * subisotope_molarmass[i])/(subisotope_targmass[i] * primary_molarmass);
+Scalefactor = ((6.480823565629088 * 0.48)/95.1) * (98.0 * 112.90440813)/(10.7 * 113.90336509)
+Scalefactor for 113Cd = 0.29696656834833435
+calculating Scalefactor uncertainty:
+Scalefactor_error = sqrt(pow(Scalefactor, 2) * (pow((primary_assay_err / primary_assay), 2) + pow((subisotope_assay_err / subisotope_assay), 2) + pow((primary_targmass_err / primary_targmass), 2) + pow((subisotope_targmass_err / subisotope_targmass[i]), 2)))
+Scalefactor_error = sqrt(pow(0.29696656834833435, 2) * (pow((0.01/0.48), 2) + pow((0.05/95.1), 2) + pow((0.1/98.0), 2) + pow((0.1/10.7), 2)))
+Scalefactor uncertainty for 113 = 0.006789368314511204
+Scalefactor for bin uncertainty = 1.022862399468978 %
+***bin x,y,z = 0,2,2, prim bincont = 7599172.0, error raw = 2863.676906337427, %error = 0.0376840648736129, error cal = 2756.6595727437943, subisotope 113, bincont = 1222830.0, error = 1105.8164404637869, cal error = 1105.8164404637869, scaled subisotope bincont = 363139.625, scaled subisotope error = 328.390513547701, total scaling error (scalef err + bincont err) = 8308.735281575415, bincont of 114 af 113 sub = 7236032.375, error (prop_uncert) = 8788.385938452315, %error = 0.12145310417371252
+***bin x,y,z = 0,3,2, prim bincont = 42065404.0, error raw = 7744.7691898240755, %error = 0.018411255933317733, error cal = 6485.784763619588, subisotope 113, bincont = 6795286.0, error = 2606.776937139041, cal error = 2606.776937139041, scaled subisotope bincont = 2017972.75, scaled subisotope error = 774.1256014717627, total scaling error (scalef err + bincont err) = 46142.19332105188, bincont of 114 af 113 sub = 40047431.25, error (prop_uncert) = 46787.64211072164, %error = 0.11683056977773484

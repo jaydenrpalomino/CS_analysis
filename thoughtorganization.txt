@@ -1,0 +1,64 @@
+Here I will keep track of everything I am doing and what I need to do.
+
+To do:
+need to add backgroundscatter to function parameters in protonscalers
+first convert main.cpp to main.py
+having to convert protonscalers() into python
+edit main.cpp inside runfile.py to make it more general and clear about how the primary, secondary, and Pb files get into the system
+take out Pb and Ba stuff in subtract3D -- working in yieldsubtract.py now
+
+
+Notes of things I've done:
+changed primary to primaryisotope
+changed secondary to subisotope
+made protonscalers.py so that it doesn't matter what value primaryisotope or subisotope is
+as of now, the protonscalers only returns ratio which is primaryscaler/subisotopescaler. does not include backgrscat
+changing things in subtract that say 'sub' to 'subtract' so as not to confuse subtract with subordinate isotope
+everywhere that currently says primary is for cd 114
+when writing assay.txt, the author will need to pay attention to where the primary file goes. as of now, it is in row 0 (primary_assay = 0)
+I wrote assay_testingorder.txt with the assay's in order as in argv, but I did not change the filename to this yet.
+primary_mass to primary_targmass
+changed function to yieldsubtract in yieldsubtract.py
+added primaryelement to the parameter list of yieldsubtract
+I'm going to make a runfile for yieldsubtract.py that is like main, but it is specific to the function.
+I'm  not changing the starting run file on protonscalers because I think there is a reason they skipped some that im just not aware of
+ 
+
+Questions:
+will there always be a scatter background element? 
+what is the 3D vector of yield and what are its inner, middle, and outer sizes. how to do in python?
+when people use protonscalers, must they put in each startrun and endrun for each isotope?
+how to make it so the mass_primary_target (in yieldsubtract) does not have to be edited for every type of target but rather taken from a seperate information file
+does yield subtraction require qvalue or multiplicity stuff?
+does indexing order matter in regards to secondaryisotope and secondary_assay? (Line 214 yieldsubtract.py) I may need to rethink that and come up with a system. IT DOES MATTER 
+what is the best way to make them the same? I vote edit assay.txt and make it in the same order as secondary which is primary, then subisotopes in ascending order. what ab 106 and 108. where did those even come from? how to incorporate those if they were never entered in the original argv?
+how will people edit this code in the future? we need some sort of file where all data about particular stuff is stored.
+why does tutu have only Cd114, 113, and 112 and pb208 for read_assay.cpp???? its only used in main... why
+is normfactor needed in the parameter of yieldsubtract()?
+what is the point in a runfile? it runs the code right... but why can't I just put the function in main?
+I say... make a runfile where you can execute the code seperately BUT just include the function in main
+so the parameters in yieldsubtract are entered by argv
+
+
+
+for yieldsubtract: List of parameters that need to be changed by the user for different elements & isotopes:
+-input data filepaths
+-outputfiles
+-q value windows
+-vector of multiplicities
+-yield parameters
+-checkbins
+-vEnlow, vEnhigh
+-assay.txt, assay_error.txt
+-target mass and uncertainty
+-molar mass
+
+
+things that come up during run:
+***********python3 yieldsubtract_run.py Cd 114 110 111 112 113
+protonscalers had startrun_sub1 = [116417, 116615] but 116615 does not exist in that directory. I found the directory has 116609 and 116610, and it happened multiple times. There are several files that are mentioned in protonscalers that are not in the file directory. Why?
+try to understand protonscalers and what's going on and why its saying some dont exist. it feels like index prob
+116615
+116631
+116586
+116603

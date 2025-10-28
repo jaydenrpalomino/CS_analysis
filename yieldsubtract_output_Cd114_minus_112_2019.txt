@@ -1,0 +1,48 @@
+Date and time of analysis:  05-12-2025 09:11
+
+
+Get primary 114Cd hist -- Time Elapsed: 0.121623 seconds
+Cloning/rebinning hprimary & hprimary_subtract -- Time Elapsed: 0.251695 seconds
+*** Contaminant Subtraction ***
+Get sample mass info from yaml -- Time Elapsed: 0.000021 seconds
+ratios length 1
+ratio of proton scalers: 114/112 = 0.32530955086060104
+Get subisotope 112Cd histogram -- Time Elapsed: 0.128089 seconds
+Cloning/rebinning subisotope histogram -- Time Elapsed: 0.095635 seconds
+Projecting subisotope hist + with q-value cuts  -- Time Elapsed: 0.087734 seconds
+Subisotope Histogram Name (before alteration): hsubisotope3D_Cd112
+X-axis Bins: 1800, Range: (0.004999999999999999, 4999999.999998302)
+Y-axis Bins: 200, Range: (0.0, 20.0)
+Z-axis Bins: 20, Range: (0.0, 20.0)
+X-axis first bin low edge: 0.004999999999999999
+Y-axis first bin low edge: 0.0
+Z-axis first bin low edge: 0.0
+
+
+***subisotope is = 112Cd
+calculating Scalefactor:
+ratio 0.32530955086060104
+primary_assay (percent of sub in primary) 0.37
+subisotope Cd112 assay (percent of sub in sub) 98.27
+primary targmass 98.0
+subisotope Cd112 molar mass 111.90276287
+subisotope Cd112 targmass 95.7 mg
+Scalefactor = ((0.32530955086060104 * 0.37) /98.27) * (98.0 * 111.90276287) / (95.7 * 113.90336509)
+Scalefactor for Cd112 = 0.0012322419070699183
+
+Calculating Scalefactor uncertainty:
+Scalefactor_error = math.sqrt(math.pow(Scalefactor, 2) * (math.pow((0.01 / 0.37), 2) + math.pow((0.01 / 98.27), 2) + math.pow((0.1 / 98.0), 2) + math.pow((0.1 / 95.7), 2)))
+Scalefactor_error = math.sqrt(math.pow(0.0012322419070699183, 2) * (math.pow((0.01 / 0.37), 2) + math.pow((0.01 / 98.27), 2) + math.pow((0.1 / 98.0), 2) + math.pow((0.1 / 95.7), 2)))
+Scalefactor uncertainty for Cd112 = 3.3352663117289535e-05
+Scalefactor for bin uncertainty = 1.0270666521938026%
+
+Get scalefactor for 112Cd -- Time Elapsed: 0.061246 seconds
+hprimary_subtract.Sumw2() -- Time Elapsed: 0.065259 seconds
+hist3D_subisotope.Sumw2() -- Time Elapsed: 0.061721 seconds
+clone unscaled hists before scaling -- Time Elapsed: 0.109653 seconds
+Scaling contaminant 112's histogram by 0.0012322419070699183
+scaling contaminant 112's histogram by scalefactor -- Time Elapsed: 0.035797 seconds
+Subtracting contaminant from primary -- Time Elapsed: 31.122317 seconds
+
+
+projecting and writing final histograms -- Time Elapsed: 0.343988 seconds

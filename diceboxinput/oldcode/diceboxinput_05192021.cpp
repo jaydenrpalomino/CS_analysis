@@ -1,0 +1,2486 @@
+#include <iostream>
+#include <TSystem.h>
+#include "diceboxinput.h"
+
+using namespace std;
+
+//linear background function
+Double_t linearbkgnd(Double_t *x, Double_t *par) {
+  return par[0] + par[1]*x[0];
+}
+
+//quadratic background function
+Double_t quadraticbkgnd(Double_t *x, Double_t *par) {
+  return par[0] + par[1]*x[0] + par[2]*x[0]*x[0];
+}
+
+//gaussian Peak function
+Double_t gaussianpeak(Double_t *x, Double_t *par) {
+  return par[0]*exp(-0.5*((x[0]-par[1])/par[2])*((x[0]-par[1])/par[2]));
+}
+
+//Sum of background and peak function
+Double_t fitFunction(Double_t *x, Double_t *par) {
+  return par[0]*exp(-0.5*pow(((x[0]-par[1])/par[2]),2)) + par[3] + par[4]*x[0];
+}
+
+Double_t TwoGFunction(Double_t *x, Double_t *par) {
+  return par[0]*exp(-0.5*pow(((x[0]-par[1])/par[2]),2)) + par[3]*exp(-0.5*pow(((x[0]-par[4])/par[5]),2));
+}
+
+//noninteger bin
+Double_t  valueofx(Double_t halfheight, Double_t maxheight, Double_t centroid,Double_t sigma){
+  return (centroid - sigma*pow(-2*log(halfheight/maxheight),0.5));        //negative root
+}
+
+//11th order polynomia
+//Double_t multivarfit(Double_t *x, Double_t *par){
+Double_t resolutionfitfunc(Double_t *x, Double_t *par){
+  //return par[0] + par[1]*x[0] + par[2]*x[0]*x[0] + par[3]*x[0]*x[0]*x[0] + par[4]*x[0]*x[0]*x[0]*x[0] + par[5]*x[0]*x[0]*x[0]*x[0]*x[0];
+  //return (sqrt(exp)/exp);
+  //return par[0]*(sqrt(exp(par[1]*x[0]))/exp());
+}
+
+//compton_edge
+Double_t comptonE(Double_t E){  
+  return (2 * E * E)/(2 * E + 0.511);
+} 
+
+//linear part of compton edge edge 
+Double_t comptonfitt(Double_t *x, Double_t *par){
+  //Double_t fitheight;
+  //return fitheight;
+  return par[0];
+}
+//gaussian part of compton edge edge 
+Double_t gauspk(Double_t *x, Double_t *par){
+  return par[0]*exp(-0.5*pow(((x[0]-par[1])/par[2]),2));
+}
+
+//Double_t fermifunc(Double_t *x, Double_t Ef){
+Double_t fermifunc(Double_t *x, Double_t *par){
+  return par[0]*(1/(1 + exp((x[0]-par[1])/par[2])));
+  //return par[0]*(1/(1 + exp((x[0]-par[1])/0.4)));
+  //return par[0]*(1/(1 + exp((x[0]-par[1])/0.2)));
+  //return 1/(1 + exp((x[0]-par[0])/2.59*pow(10,-8))); 
+}
+//Double_t fermifunc(Double_t *x, Double_t Ef){
+Double_t twofermifunc(Double_t *x, Double_t *par){
+  //return par[0]*(1/(1 + exp((x[0]-par[1])/par[2]))) + par[3]*(1/(1 + exp((x[0]-par[4])/par[5]))); 
+  return par[0]*((1/(1 + exp((x[0]-par[1])/par[2]))) + (1/(1 + exp((x[0]-par[3])/par[4]))));
+}
+
+
+//two fermi functions and two gaussians
+Double_t fermigaussfunc(Double_t *x, Double_t *par){
+  //par[0]*((1/(1 + exp((x[0]-par[1])/par[2]))) + (1/(1 + exp((x[0]-par[3])/par[4])))) + par[5]*exp(-0.5*pow(((x[0]-par[6])/par[7]),2)) + par[8]*exp(-0.5*pow(((x[0]-par[9])/par[10]),2));
+  return par[0]*(1/(1 + exp((x[0]-par[1])/par[2]))) + par[3]*(1/(1 + exp((x[0]-par[4])/par[5]))) +  par[6]*exp(-0.5*pow(((x[0]-par[7])/par[8]),2)) + par[9]*exp(-0.5*pow(((x[0]-par[10])/par[11]),2));
+}
+
+
+//void diceboxinput(TH2D* &hGammaCalib,vector<Double_t> fitrangelow,vector<Double_t>fitrangehigh,Int_t source){
+void diceboxinput(){
+
+  gStyle->SetOptTitle(kFALSE);
+  gStyle->SetPalette(kSolar);
+  gStyle->SetOptFit(11111);
+  
+  TCanvas *c1 = new TCanvas("hGammaCalib_Na22");
+  TCanvas *c1a = new TCanvas();
+  TCanvas *c1b = new TCanvas("hGamma_Na22");
+  TCanvas *c2 = new TCanvas("hGammaCalib_Cd114");
+  TCanvas *c3 = new TCanvas("hGammaCalib_PuBe");
+  TCanvas *c4 = new TCanvas();
+  TCanvas *c4a = new TCanvas();
+  TCanvas *c5 = new TCanvas();
+  TCanvas *c5a = new TCanvas();
+  //TCanvas *c6 = new TCanvas("resolutions_at_def_energies","resolutions_at different_energies",200,10,700,500);
+  //TCanvas *c6 = new TCanvas("resolutions_at_def_energies",);
+  TCanvas *c7 = new TCanvas();
+  TCanvas *c7a = new TCanvas();
+  TCanvas *c8 = new TCanvas();
+  TCanvas *c8a = new TCanvas();
+  TCanvas *c10 = new TCanvas("detector_resolution_vs_detector_num");
+  TCanvas *c11 = new TCanvas("detector_resolution_vs_energy");
+  TCanvas *c40 = new TCanvas();
+  //auto c10 = new TCanvas("resolution");
+  TCanvas *c12 = new TCanvas();
+  TCanvas *c12a = new TCanvas();
+  TCanvas *c15 = new TCanvas();
+  TCanvas *c16 = new TCanvas();
+  TCanvas *c17 = new TCanvas();
+  TCanvas *c20 = new TCanvas("detetctor_calibration");
+  TCanvas *c21 = new TCanvas("detetctor_calibration2");
+  TCanvas *c22 = new TCanvas("TotalEfficiency_LinQuad");
+  TCanvas *c30 = new TCanvas("efficiency_linear");
+  TCanvas *c31 = new TCanvas("efficiency_quadratic");
+  TCanvas *c32 = new TCanvas("Totalefficiency_lin");
+  TCanvas *c33 = new TCanvas("Totalefficiency_quad");
+
+  TCanvas *c60 = new TCanvas("hGammaCalib_Na22_withp2");
+  TCanvas *c61 = new TCanvas("hGammaCalib_Y88_withp2");
+  TCanvas *c62 = new TCanvas("hGammaCalib_PuBe_withp2");
+
+  TCanvas *c70 = new TCanvas();
+  TCanvas *c71 = new TCanvas();
+  TCanvas *c72 = new TCanvas();
+  TCanvas *c73 = new TCanvas();
+  TCanvas *c74 = new TCanvas();
+  TCanvas *c75 = new TCanvas();
+
+  TCanvas *c80 = new TCanvas();
+  TCanvas *c81 = new TCanvas();
+
+  TCanvas *c10000 = new TCanvas();
+  
+  TGraph *detectorresol_Na22_511keV = new TGraph();  detectorresol_Na22_511keV->SetTitle("Resolution at 511keV of Na22");
+  TGraph *detectorresol_Na22_1274keV = new TGraph(); detectorresol_Na22_1274keV->SetTitle("Resolution at 1274keV of Na22");
+  TGraph *detectorresol_Y88_898keV = new TGraph();   detectorresol_Y88_898keV->SetTitle("Resolution at 898keV of Y88");
+  TGraph *detectorresol_Y88_1836keV = new TGraph();  detectorresol_Y88_1836keV->SetTitle("Resolution at 1836keV of Y88");
+  TGraph *detectorresol_PuBe_3900keV = new TGraph();  detectorresol_PuBe_3900keV->SetTitle("Resolution at 3900keV of PuBe");
+  TGraph *detectorresol_PuBe_4400keV = new TGraph();  detectorresol_PuBe_4400keV->SetTitle("Resolution at 4400keV of PuBe");
+  //TGraph *detector_resolution = new TGraph();  detector_resolution->SetTitle("Resolution vs Energy");
+  TGraphErrors *detector_resolution = new TGraphErrors();  detector_resolution->SetTitle("Resolution vs Energy");
+  //TGraph *detectorresolution = new TGraph[162];
+  TGraphErrors *detectorresolution = new TGraphErrors[162];
+  //TGraph *detectorcalibs = new TGraph[162];
+  TGraphErrors *detectorcalibs = new TGraphErrors[162];
+  //auto detectorcalibs = new TGraphErrors[162];
+  TGraphErrors *detectorcalibsq = new TGraphErrors[162];
+  TGraphErrors *centroidsl = new TGraphErrors[162];
+  TGraphErrors *centroidsq = new TGraphErrors[162];
+  TGraphErrors *centroidschannellin = new TGraphErrors[162];
+  TGraphErrors *centroidschannelquad = new TGraphErrors[162];
+  //TGraphErrors *CentroidCalibration1 = new TGraphErrors();
+  //TGraphErrors *CentroidCalibration2 = new TGraphErrors();
+  TGraph *CentroidCalibration1 = new TGraph();
+  TGraph *CentroidCalibration2 = new TGraph();
+
+  TGraph *TotalCalibration = new TGraph();
+  TGraph *TotalCalibrationclone = new TGraph();
+  //TGraph *detefflin = new TGraph[162];
+  TGraphErrors *detefflin = new TGraphErrors[162];
+  //TGraph *deteffquad = new TGraph[162];
+  TGraphErrors *deteffquad = new TGraphErrors[162];
+  //TGraph *TotalEfficiencylin = new TGraph();
+  TGraphErrors *TotalEfficiencylin = new TGraphErrors();
+  //TGraph *TotalEfficiencyquad = new TGraph();
+  TGraphErrors *TotalEfficiencyquad = new TGraphErrors();
+
+  TGraphErrors *detcalicheck = new TGraphErrors[162];
+  TGraphErrors *channellinck = new TGraphErrors[162];
+  TGraphErrors *channelquadck = new TGraphErrors[162];
+
+  Double_t bincontentt = 0.0,bincontentt2 = 0.0,bincenter,hardware_threshold = 0.0, binlowedge,bincenter2,hardware_threshold2, binlowedge2; 
+  Double_t centroid,centroid1,centroid2,sigma,sigma1,sigma2,FWHM,FWHM1,FWHM2,resolution,resolution39,resolution44,maxheight,fitheight,halfheight,halfhcenter; 
+  Double_t resolutionerr,resolutionerr39,resolutionerr44;
+  vector<Double_t> resolutions_Na22_511keV,resolutions_Na22_1274keV,resolutions_Y88_898keV,resolutions_Y88_1836keV,resolutions_PuBe_3900keV,resolutions_PuBe_4400keV;
+  vector<Double_t> resolutions_Na22_511keVerr,resolutions_Na22_1274keVerr,resolutions_Y88_898keVerr,resolutions_Y88_1836keVerr,resolutions_PuBe_3900keVerr,resolutions_PuBe_4400keVerr;
+  TH1D *hResolution,*hResolution_clone;
+  vector<TCanvas*> detthresholdfits,Na22_511keVfits, Na22_1274keVfits, Y88_898keVfits, Y88_1836keVfits, PuBe_fits,calibvector,calibvectorclone,calibcentroidv,lineff,quadeff,detresolution;
+  vector<TCanvas*> calicheck511,calicheck1274,calicheck898,calicheck1836,calicheckPuBe,checkofp2calib;
+
+  vector<TCanvas*> Na22_511keV_channels,Na22_1274keV_channels,Y88_898keV_channels,Y88_1836keV_channels,PuBe_channels,calibcentroidchannel,calibchannelhighE;
+
+  vector<Double_t> LitEnergies = {511.0,1274.537,898.036,1836.052,3900,4400};
+  vector<Double_t> LitEnergiesErr = {0.0,0.003,0.004,0.013,0.0,0.0};
+  Double_t LitEnergiesarray[6] = {511.0,1274.537,898.036,1836.052,3900,4400};
+  Double_t LitEnergiesErrarray[6] = {0.0,0.003,0.004,0.013,0.21,0.21};
+
+  vector<Int_t> centroid_511,centerr_511,centroid_1274,centerr_1274,centroid_898,centerr_898,centroid_1836,centerr_1836,centroid_3900,centerr_3900,centroid_4400,centerr_4400;
+  Double_t centerr511,centerr1274,centerr898,centerr1836,centerr3900,centerr4400,sigmaerr,sigmaerr39,sigmaerr44;
+  vector<Double_t> e511,e511er,e1274,e1274er,e898,e898er,e1836,e1836er,e3900,e3900er,e4400,e4400er;
+
+  vector<Double_t> centroid_511channel,centroid_511channelerr,centroid_1274channel,centroid_1274channelerr,centroid_898channel,centroid_898channelerr,centroid_1836channel,centroid_1836channelerr,centroid_3900channel,centroid_3900channelerr,centroid_4400channel,centroid_4400channelerr;
+
+  vector<Double_t> linfitp0, linfitp1, quadfitp0, quadfitp1, quadfitp2,linfitp0err,linfitp1err,quadfitp0err,quadfitp1err,quadfitp2err;
+  Double_t cent511[162],centerror511[162],cent1274[162],centerror1274[162],cent898[162],centerror898[162],cent1836[162],centerror1836[162],cent3900[162],centerror3900[162],cent4400[162],centerror4400[162]; 
+  //quadritic fit vectors not behaving well
+  Double_t deteff511,deteff1274,deteff898,deteff1836,deteff3900,deteff4400,deteff511err,deteff1274err,deteff898err,deteff1836err,deteff3900err,deteff4400err;
+  vector<Double_t> efflin511,effquad511,efflin1274,effquad1274,efflin898,effquad898,efflin1836,effquad1836,efflin3900,effquad3900,efflin4400,effquad4400;
+  vector<Double_t> efflin511err,effquad511err,efflin1274err,effquad1274err,efflin898err,effquad898err,efflin1836err,effquad1836err,efflin3900err,effquad3900err,efflin4400err,effquad4400err; 
+  vector<Double_t> quadcentfitp0,quadcentfitp0err,quadcentfitp1,quadcentfitp1err,quadcentfitp2,quadcentfitp2err;
+
+  vector<Double_t> linchannelfitp0,linchannelfitp0err,linchannelfitp1,linchannelfitp1err,quadchannelfitp0,quadchannelfitp0err,quadchannelfitp1,quadchannelfitp1err,quadchannelfitp2,quadchannelfitp2err;
+  vector<Double_t> channelcntroids,channnelcentroider;
+
+  TH3D *hEn_Ecl_M,*hEn_Ecl_M2,*hEn_Ecl_M3,*hEn_Ecl_M420;
+  TH2D *hGammaCalib_Na22,*hGammaCalib2_Na22,*hGammaCalib_Cd114,*hGammaCalib2_Cd114,*hGammaCalib_PuBe,*hGammaCalib_Ba133,*hGammaCalib_Y88;
+  TH2D *hEcl_En,*hEcl_En2,*hEcl_En3,*hEcl_En420;
+  TH1D *hdetthreshold_Na22,*hdetthreshold2_Na22,hdetthreshold_Cd114,*hdetthreshold2_Cd114;
+  
+  TH2D *hGammaCalib_Na22_calibrated,*hGammaCalib_Y88_calibrated,*hGammaCalib_PuBe_calibrated;
+  vector<Double_t> centcheck511,centerrcheck511,centcheck1274,centerrcheck1274,centcheck898,centerrcheck898,centcheck1836,centerrcheck1836,centcheck3900,centerrcheck3900,centcheck4400,centerrcheck4400;
+
+  TH2D *hGamma_Na22,*hGamma_Y88,*hGamma_PuBe;
+
+  vector<TH3D*> Cd114_En_Ecl_Mcl,Cd114_En_Ecl_Mult2,Cd114_En_Ecl_Mult3,Cd114_En_Ecl_Mult420; 
+  vector<TH2D*> Cd114_Ecl_En,Cd114_Ecl_En2,Cd114_Ecl_En3,Cd114_Ecl_En420;
+  vector<TH3D*> Cd113_En_Ecl_Mcl,Cd113_En_Ecl_Mult2,Cd113_En_Ecl_Mult3,Cd113_En_Ecl_Mult420; 
+  vector<TH2D*> Cd113_Ecl_En,Cd113_Ecl_En2,Cd113_Ecl_En3,Cd113_Ecl_En420;
+  vector<TH3D*> Cd112_En_Ecl_Mcl,Cd112_En_Ecl_Mult2,Cd112_En_Ecl_Mult3,Cd112_En_Ecl_Mult420; 
+  vector<TH2D*> Cd112_Ecl_En,Cd112_Ecl_En2,Cd112_Ecl_En3,Cd112_Ecl_En420;
+  vector<TH1D*> Cd114_ng_all,Cd114_ng_mult2,Cd114_ng_mult3,Cd114_ng_mult420,Cd113_ng,Cd112_ng;
+
+  vector<Double_t> Cd114lowbound = {54.80,113.459,210.075,388.70}; //55.89
+  vector<Double_t> Cd114upbound = {57.41,122.681,236.605,395.01}; //56.91
+  vector<Double_t> Cd113lowbound = {62.2858,104.339,142.36,157.91,192.06,214.41,260.31,268.59};
+  vector<Double_t> Cd113upbound = {64.8002,111.936,143.69,159.45,193.55,215.93,261.76,270.04};
+  vector<Double_t> Cd112lowbound = {59.1296,77.063,225.04};
+  vector<Double_t> Cd112upbound = {75.2358,91.6039,78,227.47};
+  vector<Int_t> Cd114histEn = {56,120,226,391};
+  vector<Int_t> Cd113histEn = {63,108,143,158,192,215,261,269};
+  vector<Int_t> Cd112histEn = {66,83,226};
+  vector<Int_t> Cd114lowbins, Cd114upbins,Cd113lowbins,Cd113upbins,Cd112lowbins, Cd112upbins; 
+
+  //output file
+  TFile *fout = new TFile("/data/lansce/7862-A/analysis/yields/dicebox.root","RECREATE");
+
+  //Na22 input file with both Energy_Threshold and HAVE_Threshold set to zero and gamma gate set at 0.01MeV
+  //TFile *f1 = new TFile("/data/lansce/7862-A/analysis/stage1_root/Sum2020_Stage1_Histograms_Na22_107980_107982__108563_10ns_CW_0ns_CBT_0ns_DEBT.root");
+  TFile *f1 = new TFile("/data/lansce/7862-A/analysis/stage1_root/Sum_All_2020_22Na_10ns_CW_0ns_CBT_0ns_DEBT.root");
+
+  //Cd114 input file with both Energy_Threshold and HAVE_Threshold set to zero 
+  TFile *f2 = new TFile("/data/lansce/7862-A/analysis/stage1_root/Sum2020_Stage1_Histograms_Cd114_108038_108048_10ns_CW_0ns_CBT_0ns_DEBT.root");
+
+  //PuBe input file with Energy_Threshold = 0.15 and HAVE_Threshold
+  //TFile *f3 = new TFile("/data/lansce/7862-A/analysis/stage1_root/Sum2020_Stage1_Histograms_PuBe_107973_107975_10ns_CW_0ns_CBT_0ns_DEBT.root");
+  TFile *f3 = new TFile("/data/lansce/7862-A/analysis/stage1_root/Sum_All_2020_PuBe_10ns_CW_0ns_CBT_0ns_DEBT.root");
+
+  //Ba133
+  TFile *f7 = new TFile("/data/lansce/7862-A/analysis/stage1_root/Sum2020_Stage1_Histograms_Ba133_107976_107979_10ns_CW_0ns_CBT_0ns_DEBT.root");
+
+  //Y88
+  //TFile *f8 = new TFile("/data/lansce/7862-A/analysis/stage1_root/Sum2020_Stage1_Histograms_Y88_107969_107972_10ns_CW_0ns_CBT_0ns_DEBT.root");
+  TFile *f8 = new TFile("/data/lansce/7862-A/analysis/stage1_root/Sum_All_2020_88Y_10ns_CW_0ns_CBT_0ns_DEBT.root");
+
+  //Cd114 input file with Energy_Threshold = 0.15 and HAVE_Threshold = 1 
+  TFile *f4 = new TFile("/data/lansce/7862-A/analysis/stage1_root/Sum_All_2020_114Cd_10ns_CW_0ns_CBT_0ns_DEBT.root"); 
+
+  //Cd113 input file with Energy_Threshold = 0.15 and HAVE_Threshold = 1 
+  TFile *f5 = new TFile("/data/lansce/7862-A/analysis/stage1_root/Sum_All_2020_113Cd_10ns_CW_0ns_CBT_0ns_DEBT.root"); 
+
+  //Cd112 input file with Energy_Threshold = 0.15 and HAVE_Threshold = 1 
+  TFile *f6 = new TFile("/data/lansce/7862-A/analysis/stage1_root/Sum_All_2020_112Cd_10ns_CW_0ns_CBT_0ns_DEBT.root"); 
+
+  //Pb208 input file with Energy_Threshold = 0.15 and HAVE_Threshold = 1 
+  TFile *f9 = new TFile("/data/lansce/7862-A/analysis/stage1_root/Sum_All_2020_208Pb_10ns_CW_0ns_CBT_0ns_DEBT.root");
+  
+
+  /*/Na22 calibrated
+  TFile *f20 = new TFile("/data/lansce/7862-A/analysis/stage1_root/Stage1_Histograms_Run_107982_10ns_CW_0ns_CBT_0ns_DEBT.root"); //will change it
+
+  //Y88 calibrated
+  TFile *f21 = new TFile("/data/lansce/7862-A/analysis/stage1_root/Stage1_Histograms_Run_107970_10ns_CW_0ns_CBT_0ns_DEBT.root"); //will change it
+  
+  //PuBe calibrated
+  TFile *f22 = new TFile("/data/lansce/7862-A/analysis/stage1_root/Stage1_Histograms_Run_107974_10ns_CW_0ns_CBT_0ns_DEBT.root"); //will change it*/
+
+  //read in calib_ideal txt file
+  Int_t detectornum[162];
+  Double_t slowoffset[162],slowslope[162],slowquad[162],fastoffset[162],fastslope[162];
+  ifstream infile;
+  infile.open("/home/kta38/lansce/CJP/DANCE_Analysis_2020/calib_ideal_2018.dat");
+  for(Int_t i = 0; i < 162; i++){
+    infile >> detectornum[i] >> slowoffset[i] >> slowslope[i] >> slowquad[i] >> fastoffset[i] >> fastslope[i];
+  }
+
+  //output p2 in a text file
+  ofstream output_file, output_file2,output_file2b,output_file3;
+  output_file.open("/home/kta38/lansce/CJP/DANCE_Analysis_2020/parameter_p2_channels.txt",ofstream::out);
+  output_file2.open("/home/kta38/lansce/CJP/DANCE_Analysis_2020/parameter_p2_centroids.txt",ofstream::out);
+  output_file2b.open("/home/kta38/lansce/CJP/DANCE_Analysis_2020/parameter_p2_channelfits.txt",ofstream::out);
+  output_file3.open("/data/lansce/7862-A/analysis/yields/detector_hardware_thresholds.txt",ofstream::out);
+
+  //******************for detector threshold, get hGammaCalib histogram for Na22 
+  hGammaCalib_Na22 = (TH2D*)f1->Get("ESlow_ID_gammaNoPU");
+  hGammaCalib_Na22->SetTitle("hGammaCalib_Na22");
+  c1->cd();
+  hGammaCalib_Na22->Draw("colz");
+  hGammaCalib2_Na22 = (TH2D*)hGammaCalib_Na22->Clone("hGammaCalib2_Na22");
+
+  hGamma_Na22 = (TH2D*)f1->Get("ISlow_ID_gamma");
+  c1b->cd();
+  hGamma_Na22->Draw("colz");
+
+  hGammaCalib_Y88 = (TH2D*)f8->Get("ESlow_ID_gammaNoPU");
+  hGammaCalib_Y88->SetTitle("hGammaCalib_Y88");
+  hGamma_Y88 = (TH2D*)f8->Get("ISlow_ID_gamma");
+
+  hGammaCalib_PuBe = (TH2D*)f3->Get("ESlow_ID_gammaNoPU");
+  hGammaCalib_PuBe->SetTitle("hGammaCalib_PuBe");
+  c3->cd();
+  hGammaCalib_PuBe->Draw("colz");
+  //hGammaCalib2_PuBe = (TH2D*)hGammaCalib_Na22->Clone("hGammaCalib2_Na22");
+  hGamma_PuBe = (TH2D*)f3->Get("ISlow_ID_gamma");
+  
+  for(Int_t i = 0; i < hGammaCalib2_Na22->GetNbinsY(); i++){
+    c1a = new TCanvas(Form("HW_Thresholdfits_%d",i));
+    c4 = new TCanvas(Form("Na22_511keV_%d",i));
+    c4a = new TCanvas(Form("Na22_511keV_channel_%d",i));
+    c5 = new TCanvas(Form("Na22_1274keV_%d",i));
+    c5a = new TCanvas(Form("Na22_1274keV_channel_%d",i));
+    c7 = new TCanvas(Form("Y88_898keV_%d",i));
+    c7a = new TCanvas(Form("Y88_898keV_channel_%d",i));
+    c8 = new TCanvas(Form("Y88_1836keV_%d",i));
+    c8a = new TCanvas(Form("Y88_1836keV_channel_%d",i));
+    c12 = new TCanvas(Form("PuBe_%d",i));
+    c12a = new TCanvas(Form("PuBe_channel_%d",i));
+    c15 = new TCanvas(Form("dcalibs_%d",i));
+    c16 = new TCanvas(Form("dcalibsclone_%d",i));
+    c17 = new TCanvas(Form("dcalibrationscent_%d",i));
+    c30 = new TCanvas(Form("efflin_%d",i));
+    c31 = new TCanvas(Form("effquad_%d",i));
+    c40 = new TCanvas(Form("indivdetresol_%d",i));
+
+    c70 = new TCanvas(Form("cali511_%d",i));
+    c71 = new TCanvas(Form("cali1274_%d",i));
+    c72 = new TCanvas(Form("cali898_%d",i));
+    c73 = new TCanvas(Form("cali1836_%d",i));
+    c74 = new TCanvas(Form("caliPuBe_%d",i));
+    c75 = new TCanvas(Form("p2calibcheck_%d",i));
+
+    c80 = new TCanvas(Form("calibration_channel_%d",i));
+    c81 = new TCanvas(Form("non_aligneddetectors_%d",i));
+    
+    detthresholdfits.push_back(c1a);
+    Na22_511keVfits.push_back(c4);
+    Na22_511keV_channels.push_back(c4a);
+    Na22_1274keVfits.push_back(c5);
+    Na22_1274keV_channels.push_back(c5a);
+    Y88_898keVfits.push_back(c7);
+    Y88_898keV_channels.push_back(c7a);
+    Y88_1836keVfits.push_back(c8);
+    Y88_1836keV_channels.push_back(c8a);
+    PuBe_fits.push_back(c12);
+    PuBe_channels.push_back(c12a);
+    calibvector.push_back(c15);
+    calibvectorclone.push_back(c16);
+    calibcentroidv.push_back(c17);
+    lineff.push_back(c30);
+    quadeff.push_back(c31);
+    detresolution.push_back(c40);
+
+    calicheck511.push_back(c70);
+    calicheck1274.push_back(c71);
+    calicheck898.push_back(c72);
+    calicheck1836.push_back(c73);
+    calicheckPuBe.push_back(c74);
+
+    checkofp2calib.push_back(c75);
+    calibcentroidchannel.push_back(c80);
+    calibchannelhighE.push_back(c81);
+  }
+  
+  for(Int_t i = 0; i < hGammaCalib2_Na22->GetNbinsY(); i++){
+    detthresholdfits[i]->cd();
+    Double_t binmaxcenter = 0,maxbincontent = 0,fitrangelow,fitrangehigh;
+    Int_t fitrangelowbin,fitrangehighbin;
+    
+    fitrangelow = 0.0; 
+    fitrangehigh = 0.35; //changed from 0.31 to 0.32 now .35
+    hdetthreshold2_Na22 = hGammaCalib2_Na22->ProjectionX(Form("threshold_%d",i),i,i);
+    TAxis *EsumAxis = hGammaCalib2_Na22->GetXaxis();
+    fitrangelowbin = EsumAxis->FindBin(fitrangelow);   
+    fitrangehighbin = EsumAxis->FindBin(fitrangehigh); 
+
+    Int_t binmax = 0;
+    for(Int_t j = fitrangelowbin; j <= fitrangehighbin; j++){
+      Int_t temp = hdetthreshold2_Na22->GetBinContent(j);
+      if(temp > maxbincontent){
+	maxbincontent = temp;
+	binmax = j;
+	binmaxcenter = hdetthreshold2_Na22->GetXaxis()->GetBinCenter(binmax);
+      }
+    }
+    Double_t cal_comp = comptonE(0.511);   
+    TLine *lyn1 = new TLine(cal_comp,0.0,cal_comp,11000);
+    
+    //fit bkgd and peak
+    TF1 *linfit = new TF1("linfit",linearbkgnd,0.75,0.90,2);  //linear fit for bkgrnd //.75 .90 (0.388,0.409)
+    //linfit->SetParameters(3887.03,-1747.65);
+    hdetthreshold2_Na22->Fit(linfit,"MRQ");
+    Double_t bkgdcal = linfit->Eval(binmaxcenter);
+    
+    TF1 *hwthreshfit = new TF1("hwthreshfit","gaus",0.0,0.19); // from 0.02 to 0.32, 0.40 was using 0.20
+    hwthreshfit->SetParameters(maxbincontent-bkgdcal,binmaxcenter,0.124326); //amp 9060, mean  0.2999 or 0.17, sigma 0.124326
+    hdetthreshold2_Na22->Fit(hwthreshfit,"MRQ");
+    
+    hdetthreshold2_Na22->GetXaxis()->SetRangeUser(0,0.90);
+    hdetthreshold2_Na22->Draw();
+    //lyn1->SetLineColor(kBlack);
+    //lyn1->SetLineWidth(2);
+    //lyn1->Draw("same");
+    
+    fitheight = hwthreshfit->GetParameter(0);
+    centroid = hwthreshfit->GetParameter(1);
+    sigma = hwthreshfit->GetParameter(2); 
+    halfheight = maxbincontent/2.0;
+
+    hardware_threshold = valueofx(halfheight,fitheight,centroid,sigma);
+    //cout << "For detector " << i << ", centroid = " << centroid << ", fitheight = " << fitheight << ", halfheight = " << halfheight << ", sigma = " << sigma << ", Hardware Threshold = " << hardware_threshold  << ", maxbincontent = " << maxbincontent << ", bkgnd = " << bkgdcal << ", maxbincontent - bkgnd = " << maxbincontent - bkgdcal << endl;
+    
+    TLine *lyn2 = new TLine(hardware_threshold,0.0,hardware_threshold,11000);
+    lyn2->SetLineColor(kGreen);
+    lyn2->SetLineWidth(2);
+    lyn2->Draw("same");
+
+    //check fit
+    TF1 *checkfit = new TF1("checkfit","gaus",0.08,0.50); 
+    checkfit->SetParameters(fitheight,centroid,sigma);
+    checkfit->SetLineColor(kBlack);
+    checkfit->SetLineWidth(2);
+    checkfit->Draw("same");
+
+    output_file3 << i << "\t" << hardware_threshold  << endl;  //write hardware thresholds to file
+    //output_file << i << "\t" << quadfitp2[i]  << endl;  //write p2 values to file
+  }  
+
+  //*******************resolution  and calibration **********************************
+  //Na22 511keV
+  for(Int_t i = 0; i < hGammaCalib2_Na22->GetNbinsY(); i++){
+    Na22_511keVfits[i]->cd();
+    Double_t binmaxcenter = 0,maxbincontent = 0,fitrangelow,fitrangehigh;
+    Int_t fitrangelowbin,fitrangehighbin,centroidbin,centroiderrbin;
+    //prompt user for fit ranges
+    fitrangelow = 0.3; 
+    fitrangehigh = 0.7;
+
+    hResolution = hGammaCalib2_Na22->ProjectionX(Form("detector_%d_511keV",i),i,i);
+    TAxis *EsumAxis = hGammaCalib2_Na22->GetXaxis();
+    fitrangelowbin = EsumAxis->FindBin(fitrangelow);   //0.3
+    fitrangehighbin = EsumAxis->FindBin(fitrangehigh); //0.7
+    
+    Int_t binmax = 0;
+    for(Int_t j = fitrangelowbin; j <= fitrangehighbin; j++){
+      Int_t temp = hResolution->GetBinContent(j);
+      if(temp > maxbincontent){
+	maxbincontent = temp;
+	binmax = j;
+	binmaxcenter = hResolution->GetXaxis()->GetBinCenter(binmax);
+      }
+    }
+    //cout << "binmax for detector "<< i << " occurs at " << binmax << " and is " << maxbincontent << ", binmaxcenter = " << binmaxcenter << endl;
+    Double_t bkgndlowoffset = 0.2;
+    Double_t bkgndhighoffset = 0.15;
+
+    //compton
+    /*comp_edge->Reset();
+      for(Int_t k = 0; k < hResolution->GetNbinsX(); k++){
+      compbincont = hResolution->GetBinContent(k);
+      compbincent = hResolution->GetXaxis()->GetBinCenter(k);
+      cal_comp = comptonE(compbincont);   //
+      comp_edge->SetBinContent(k,cal_comp);
+      }*/
+    Double_t cal_comp = comptonE(0.511);   //
+    TLine *lyn1 = new TLine(cal_comp,0.0,cal_comp,11000);
+
+    //fits
+    TF1 *linfit = new TF1("linfit",linearbkgnd,binmaxcenter-bkgndlowoffset,binmaxcenter-bkgndhighoffset,2);  //linear fit for bkgrnd
+    linfit->SetParameters(16874,-22104);
+    hResolution->Fit(linfit,"MRQ");
+    Double_t bkgdVal = linfit->Eval(binmaxcenter);
+    //cout << "binmax for detector "<< i << " occurs at " << binmax << " and is " << maxbincontent << ", background = " << bkgdVal << endl;    
+
+    TF1 *fitFunc = new TF1("fitFunc",fitFunction,fitrangelow,fitrangehigh,5);
+    fitFunc->SetParameter(0,maxbincontent-bkgdVal);
+    fitFunc->SetParameter(1,binmaxcenter);
+    fitFunc->SetParameter(2,0.04892);
+    fitFunc->SetParameter(3,linfit->GetParameter(0));
+    fitFunc->SetParameter(4,linfit->GetParameter(1));
+    
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->GetXaxis()->SetRangeUser(fitrangelow -0.2,fitrangehigh + 0.2);
+    hResolution->Draw();
+    //linfit->SetLineColor(kBlue);
+    //linfit->Draw("same");
+    //comp_edge->SetLineColor(kBlack);
+    //comp_edge->Draw("same");
+    //lyn1->SetLineColor(kBlack);
+    //lyn1->SetLineWidth(2);
+    //lyn1->Draw("same");
+
+    //calculating resolution
+    centroid = fitFunc->GetParameter(1);
+    centerr511 = fitFunc->GetParError(1);
+    sigma = fitFunc->GetParameter(2);
+    sigmaerr = fitFunc->GetParError(2);
+    FWHM = sigma * 2.35;
+    //cout << "At 511keV: centroid for det " << i << " = " << centroid << ", sigma = " << sigma << endl;
+    if(centroid == 0){
+      centroid = -0.511; //just to avoid a blow up at 0, 77 and 87
+    }
+    resolution = FWHM/centroid;
+    resolutions_Na22_511keV.push_back(resolution);
+    resolutions_Na22_511keVerr.push_back(resolutionerr = (sigmaerr * 2.35)/centroid);
+    //cout << "detector " << i << ", sigma = " << sigma << ", sigma error = " << centerr511  << ", resolution_511 = " << resolution << ", reso_err = " << resolutionerr << endl;
+    //centroid_511.push_back(centroid);
+    //centerr_511.push_back(centerr511 = fitFunc->GetParError(1));
+    //numofdet.push_back(i);
+  
+    e511.push_back(1000*centroid);
+    e511er.push_back(1000*fitFunc->GetParError(1));
+    centroid_511.push_back(centroidbin = EsumAxis->FindBin(centroid));
+    centerr_511.push_back(centroiderrbin = EsumAxis->FindBin(centerr511));
+    cent511[i] = centroid;
+    centerror511[i] =  centerr511;
+  }
+
+  //Na22 1274keV
+  for(Int_t i = 0; i < hGammaCalib2_Na22->GetNbinsY(); i++){
+    Na22_1274keVfits[i]->cd();
+    Double_t binmaxcenter = 0,maxbincontent = 0,fitrangelow,fitrangehigh;
+    Int_t fitrangelowbin,fitrangehighbin,centroidbin,centroiderrbin;
+    //prompt user for fit ranges
+    fitrangelow = 1.08; 
+    fitrangehigh = 1.5;
+
+    hResolution = hGammaCalib2_Na22->ProjectionX(Form("detector_%d_1274keV",i),i,i);
+    TAxis *EsumAxis = hGammaCalib2_Na22->GetXaxis();
+    fitrangelowbin = EsumAxis->FindBin(fitrangelow); 
+    fitrangehighbin = EsumAxis->FindBin(fitrangehigh);
+    
+    Int_t binmax = 0;
+    for(Int_t j = fitrangelowbin; j <= fitrangehighbin; j++){
+      Int_t temp = hResolution->GetBinContent(j);
+      if(temp > maxbincontent){
+	maxbincontent = temp;
+	binmax = j;
+	binmaxcenter = hResolution->GetXaxis()->GetBinCenter(binmax);
+      }
+    }
+    //cout << "binmax for detector "<< i << " occurs at " << binmax << " and is " << maxbincontent << ", binmaxcenter = " << binmaxcenter << endl;
+    Double_t bkgndlowoffset = 0.2;
+    Double_t bkgndhighoffset = 0.15;
+
+    //compton
+    Double_t cal_comp = comptonE(1.27454);   //
+    TLine *lyn1 = new TLine(cal_comp,0.0,cal_comp,3500);
+    
+    TF1 *linfit = new TF1("linfit",linearbkgnd,binmaxcenter-bkgndlowoffset,binmaxcenter-bkgndhighoffset,2);
+    linfit->SetParameters(6486.14,-4779.96);
+    hResolution->Fit(linfit,"MRQ");
+    Double_t bkgdVal = linfit->Eval(binmaxcenter);
+    //cout << "binmax for detector "<< i << " occurs at " << binmax << " and is " << maxbincontent << ", background = " << bkgdVal << endl;
+
+    TF1 *fitFunc = new TF1("fitFunc",fitFunction,fitrangelow,fitrangehigh,5);
+    fitFunc->SetParameter(0,maxbincontent-bkgdVal);
+    fitFunc->SetParameter(1,binmaxcenter);
+    fitFunc->SetParameter(2,0.0703165);
+    fitFunc->SetParameter(3,linfit->GetParameter(0));
+    fitFunc->SetParameter(4,linfit->GetParameter(1));
+    
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->GetXaxis()->SetRangeUser(fitrangelow -0.2,fitrangehigh + 0.2);
+    hResolution->Draw();
+    /*linfit->SetLineColor(kBlue);
+      linfit->Draw("same");
+      lyn1->SetLineColor(kBlack);
+      lyn1->SetLineWidth(2);
+      lyn1->Draw("same");*/
+    
+    centroid = fitFunc->GetParameter(1);
+    centerr1274 = fitFunc->GetParError(1);
+    sigma = fitFunc->GetParameter(2);
+    sigmaerr = fitFunc->GetParError(2);
+    FWHM = sigma * 2.35;
+    //cout << "At 1274keV: centroid for det " << i << " = " << centroid << ", sigma = " << sigma << endl;
+    if(centroid == 0){ //just to avoid a blow up at 0, 77 and 87
+      centroid = -1.27454;
+    }
+    resolution = FWHM/centroid;
+    resolutions_Na22_1274keV.push_back(resolution);
+    resolutions_Na22_1274keVerr.push_back(resolutionerr = (sigmaerr * 2.35)/centroid);
+    //centroid_1274.push_back(centroid);
+    //centerr_1274.push_back(centerr1274 = fitFunc->GetParError(1));
+    e1274.push_back(1000*centroid);
+    e1274er.push_back(1000*fitFunc->GetParError(1));
+    centroid_1274.push_back(centroidbin = EsumAxis->FindBin(centroid));
+    centerr_1274.push_back(centroiderrbin = EsumAxis->FindBin(centerr1274));
+    cent1274[i] = centroid;
+    centerror1274[i] =  centerr1274;
+  }
+
+  //Na22 511keV (in channel numbers)
+  for(Int_t i = 0; i < hGamma_Na22->GetNbinsY(); i++){
+    Na22_511keV_channels[i]->cd();
+    Double_t binmaxcenter = 0,maxbincontent = 0,fitrangelow,fitrangehigh;
+    Int_t fitrangelowbin,fitrangehighbin,centroidbin,centroiderrbin;
+    fitrangelow = 1000; 
+    fitrangehigh = 2500;
+
+    hResolution = hGamma_Na22->ProjectionX(Form("detchannel_%d_511keV",i),i,i);
+    TAxis *EsumAxis = hGamma_Na22->GetXaxis();
+    fitrangelowbin = EsumAxis->FindBin(fitrangelow); 
+    fitrangehighbin = EsumAxis->FindBin(fitrangehigh); 
+    
+    Int_t binmax = 0;
+    for(Int_t j = fitrangelowbin; j <= fitrangehighbin; j++){
+      Int_t temp = hResolution->GetBinContent(j);
+      if(temp > maxbincontent){
+	maxbincontent = temp;
+	binmax = j;
+	binmaxcenter = hResolution->GetXaxis()->GetBinCenter(binmax);
+      }
+    }
+    //cout << "binmax for detector "<< i << " occurs at " << binmax << " and is " << maxbincontent << ", binmaxcenter = " << binmaxcenter << endl;
+    Double_t bkgndlowoffset = 708.0;
+    Double_t bkgndhighoffset = 530.0;
+
+    //fits
+    TF1 *linfit = new TF1("linfit",linearbkgnd,binmaxcenter-bkgndlowoffset,binmaxcenter-bkgndhighoffset,2);  //linear fit for bkgrnd
+    //linfit->SetParameters(16874,-22104);
+    hResolution->Fit(linfit,"MRQ");
+    Double_t bkgdVal = linfit->Eval(binmaxcenter);
+    //cout << "binmax for detector "<< i << " occurs at " << binmax << " and is " << maxbincontent << ", background = " << bkgdVal << endl;    
+
+    TF1 *fitFunc = new TF1("fitFunc",fitFunction,fitrangelow,fitrangehigh,5);
+    fitFunc->SetParameter(0,maxbincontent-bkgdVal);
+    fitFunc->SetParameter(1,binmaxcenter);
+    fitFunc->SetParameter(2,0.04892);
+    fitFunc->SetParameter(3,linfit->GetParameter(0));
+    fitFunc->SetParameter(4,linfit->GetParameter(1));
+    
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->GetXaxis()->SetRangeUser(fitrangelow - 708.0,fitrangehigh + 708.0);
+    hResolution->Draw();
+    linfit->SetLineColor(kBlue);
+    linfit->Draw("same");
+    
+    centroid = fitFunc->GetParameter(1);
+    centerr511 = fitFunc->GetParError(1);
+    //cout << "At 511keV: centroid for det " << i << " = " << centroid << endl;
+    if(centroid == 0){
+      centroid = -1801.37; //just to avoid a blow up at 0, 77 and 87
+    }
+    centroid_511channel.push_back(centroid);
+    centroid_511channelerr.push_back(centerr511);
+    //cout << "centroid 511 = " << centroid << ", error = " << centerr511 << endl; 
+  }
+  //Na22 1274keV (in channel numbers)
+  for(Int_t i = 0; i < hGamma_Na22->GetNbinsY(); i++){
+    Na22_1274keV_channels[i]->cd();
+    Double_t binmaxcenter = 0,maxbincontent = 0,fitrangelow,fitrangehigh;
+    Int_t fitrangelowbin,fitrangehighbin,centroidbin,centroiderrbin;
+    fitrangelow = 4000; 
+    fitrangehigh = 5000;
+
+    hResolution = hGamma_Na22->ProjectionX(Form("detchannel_%d_1274keV",i),i,i);
+    TAxis *EsumAxis = hGamma_Na22->GetXaxis();
+    fitrangelowbin = EsumAxis->FindBin(fitrangelow); 
+    fitrangehighbin = EsumAxis->FindBin(fitrangehigh); 
+    
+    Int_t binmax = 0;
+    for(Int_t j = fitrangelowbin; j <= fitrangehighbin; j++){
+      Int_t temp = hResolution->GetBinContent(j);
+      if(temp > maxbincontent){
+	maxbincontent = temp;
+	binmax = j;
+	binmaxcenter = hResolution->GetXaxis()->GetBinCenter(binmax);
+      }
+    }
+    //cout << "binmax for detector "<< i << " occurs at " << binmax << " and is " << maxbincontent << ", binmaxcenter = " << binmaxcenter << endl;
+    Double_t bkgndlowoffset = 708.0;
+    Double_t bkgndhighoffset = 530.0;
+
+    //fits
+    TF1 *linfit = new TF1("linfit",linearbkgnd,binmaxcenter-bkgndlowoffset,binmaxcenter-bkgndhighoffset,2);  //linear fit for bkgrnd
+    //linfit->SetParameters(16874,-22104);
+    hResolution->Fit(linfit,"MRQ");
+    Double_t bkgdVal = linfit->Eval(binmaxcenter);
+    //cout << "binmax for detector "<< i << " occurs at " << binmax << " and is " << maxbincontent << ", background = " << bkgdVal << endl;    
+
+    TF1 *fitFunc = new TF1("fitFunc",fitFunction,fitrangelow,fitrangehigh,5);
+    fitFunc->SetParameter(0,maxbincontent-bkgdVal);
+    fitFunc->SetParameter(1,binmaxcenter);
+    fitFunc->SetParameter(2,0.04892);
+    fitFunc->SetParameter(3,linfit->GetParameter(0));
+    fitFunc->SetParameter(4,linfit->GetParameter(1));
+    
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->GetXaxis()->SetRangeUser(fitrangelow - 708.0,fitrangehigh + 708.0);
+    hResolution->Draw();
+    linfit->SetLineColor(kBlue);
+    linfit->Draw("same");
+    
+    centroid = fitFunc->GetParameter(1);
+    centerr1274 = fitFunc->GetParError(1);
+    //cout << "At 1274keV: centroid for det " << i << " = " << centroid << endl;
+    if(centroid == 0){
+      centroid = -4489.64; //just to avoid a blow up at 0, 77 and 87
+    }
+    centroid_1274channel.push_back(centroid);
+    centroid_1274channelerr.push_back(centerr1274);
+  }
+
+  //Y88 898keV
+  for(Int_t i = 0; i < hGammaCalib_Y88->GetNbinsY(); i++){
+    Y88_898keVfits[i]->cd();
+    Double_t binmaxcenter = 0,maxbincontent = 0,fitrangelow,fitrangehigh;
+    Int_t fitrangelowbin,fitrangehighbin,centroidbin,centroiderrbin;
+    //prompt user for fit ranges
+    fitrangelow = 0.69; 
+    fitrangehigh = 1.09;
+
+    hResolution = hGammaCalib_Y88->ProjectionX(Form("detector_%d_898keV",i),i,i);
+    TAxis *EsumAxis = hGammaCalib_Y88->GetXaxis();
+    fitrangelowbin = EsumAxis->FindBin(fitrangelow);   
+    fitrangehighbin = EsumAxis->FindBin(fitrangehigh); 
+  
+    Int_t binmax = 0;
+    for(Int_t j = fitrangelowbin; j <= fitrangehighbin; j++){
+      Int_t temp = hResolution->GetBinContent(j);
+      if(temp > maxbincontent){
+	maxbincontent = temp;
+	binmax = j;
+	binmaxcenter = hResolution->GetXaxis()->GetBinCenter(binmax);
+      }
+    }
+    //cout << "binmax for detector "<< i << " occurs at " << binmax << " and is " << maxbincontent << ", binmaxcenter = " << binmaxcenter << endl;
+    Double_t bkgndlowoffset = 0.2;
+    Double_t bkgndhighoffset = 0.15;
+
+    //compton
+    Double_t cal_comp = comptonE(0.89804);   //
+    TLine *lyn1 = new TLine(cal_comp,0.0,cal_comp,3500);
+    
+    TF1 *linfit = new TF1("linfit",linearbkgnd,binmaxcenter-bkgndlowoffset,binmaxcenter-bkgndhighoffset,2);
+    //linfit->SetParameters(6486.14,-4779.96);
+    hResolution->Fit(linfit,"MRQ");
+    Double_t bkgdVal = linfit->Eval(binmaxcenter);
+    //cout << "binmax for detector "<< i << " occurs at " << binmax << " and is " << maxbincontent << ", background = " << bkgdVal << endl;
+
+    TF1 *fitFunc = new TF1("fitFunc",fitFunction,fitrangelow,fitrangehigh,5);
+    fitFunc->SetParameter(0,maxbincontent-bkgdVal);
+    fitFunc->SetParameter(1,binmaxcenter);
+    fitFunc->SetParameter(2,0.0639627); 
+    fitFunc->SetParameter(3,linfit->GetParameter(0));
+    fitFunc->SetParameter(4,linfit->GetParameter(1));
+    
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->GetXaxis()->SetRangeUser(fitrangelow -0.2,fitrangehigh + 0.2);
+    hResolution->Draw();
+    /*linfit->SetLineColor(kBlue);
+      linfit->Draw("same");
+      lyn1->SetLineColor(kBlack);
+      lyn1->SetLineWidth(2);
+      lyn1->Draw("same");*/
+    
+    centroid = fitFunc->GetParameter(1);
+    centerr898 = fitFunc->GetParError(1);
+    sigma = fitFunc->GetParameter(2);
+    sigmaerr = fitFunc->GetParError(2);
+    FWHM = sigma * 2.35;
+    //cout << "At 898keV: centroid for det " << i << " = " << centroid << ", sigma = " << sigma << endl;
+    if(centroid == 0){ //just to avoid a blow up at 0, 77 and 87
+      centroid = -0.89804;
+    }
+    resolution = FWHM/centroid;
+    resolutions_Y88_898keV.push_back(resolution);
+    resolutions_Y88_898keVerr.push_back(resolutionerr = (sigmaerr * 2.35)/centroid);
+    //centroid_898.push_back(centroid);
+    //centerr_898.push_back(centerr898 = fitFunc->GetParError(1));
+    e898.push_back(1000*centroid);
+    e898er.push_back(1000*fitFunc->GetParError(1));
+    centroid_898.push_back(centroidbin = EsumAxis->FindBin(centroid));
+    centerr_898.push_back(centroiderrbin = EsumAxis->FindBin(centerr898));
+    cent511[i] = centroid;
+    centerror898[i] =  centerr898;
+  }
+
+  //Y88 1836 keV
+  for(Int_t i = 0; i < hGammaCalib_Y88->GetNbinsY(); i++){
+    Y88_1836keVfits[i]->cd();
+    Double_t binmaxcenter = 0,maxbincontent = 0,fitrangelow,fitrangehigh;
+    Int_t fitrangelowbin,fitrangehighbin,centroidbin,centroiderrbin;
+    //prompt user for fit ranges
+    fitrangelow = 1.60; 
+    fitrangehigh = 2.20;
+
+    hResolution = hGammaCalib_Y88->ProjectionX(Form("detector_%d_1836keV",i),i,i);
+    TAxis *EsumAxis = hGammaCalib_Y88->GetXaxis();
+    fitrangelowbin = EsumAxis->FindBin(fitrangelow);   
+    fitrangehighbin = EsumAxis->FindBin(fitrangehigh); 
+  
+    Int_t binmax = 0;
+    for(Int_t j = fitrangelowbin; j <= fitrangehighbin; j++){
+      Int_t temp = hResolution->GetBinContent(j);
+      if(temp > maxbincontent){
+	maxbincontent = temp;
+	binmax = j;
+	binmaxcenter = hResolution->GetXaxis()->GetBinCenter(binmax);
+      }
+    }
+    //cout << "binmax for detector "<< i << " occurs at " << binmax << " and is " << maxbincontent << ", binmaxcenter = " << binmaxcenter << endl;
+    Double_t bkgndlowoffset = 0.2;
+    Double_t bkgndhighoffset = 0.15;
+
+    //compton
+    Double_t cal_comp = comptonE(1.836);   
+    TLine *lyn1 = new TLine(cal_comp,0.0,cal_comp,2000);
+    
+    TF1 *linfit = new TF1("linfit",linearbkgnd,binmaxcenter-bkgndlowoffset,binmaxcenter-bkgndhighoffset,2);
+    //linfit->SetParameters(6486.14,-4779.96);
+    hResolution->Fit(linfit,"MRQ");
+    Double_t bkgdVal = linfit->Eval(binmaxcenter);
+    //cout << "binmax for detector "<< i << " occurs at " << binmax << " and is " << maxbincontent << ", background = " << bkgdVal << endl;
+
+    TF1 *fitFunc = new TF1("fitFunc",fitFunction,fitrangelow,fitrangehigh,5);
+    fitFunc->SetParameter(0,maxbincontent-bkgdVal);
+    fitFunc->SetParameter(1,binmaxcenter);
+    fitFunc->SetParameter(2,0.089740); 
+    fitFunc->SetParameter(3,linfit->GetParameter(0));
+    fitFunc->SetParameter(4,linfit->GetParameter(1));
+    
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->GetXaxis()->SetRangeUser(fitrangelow -0.2,fitrangehigh + 0.2);
+    hResolution->Draw();
+    /*linfit->SetLineColor(kBlue);
+      linfit->Draw("same");
+      lyn1->SetLineColor(kBlack);
+      lyn1->SetLineWidth(2);
+      lyn1->Draw("same");*/
+    
+    centroid = fitFunc->GetParameter(1);
+    sigma = fitFunc->GetParameter(2);
+    centerr1836 = fitFunc->GetParError(2);
+    FWHM = sigma * 2.35;
+    //cout << "At 1836keV: centroid for det " << i << " = " << centroid << ", sigma = " << sigma << endl;
+    if(centroid == 0){ //just to avoid a blow up at 0, 77 and 87
+      centroid = -1.8360;
+    }
+    resolution = FWHM/centroid;
+    resolutions_Y88_1836keV.push_back(resolution);
+    resolutions_Y88_1836keVerr.push_back(resolutionerr = (centerr1836 * 2.35)/centroid);
+    //centroid_1836.push_back(centroid);
+    //centerr_1836.push_back(centerr1836 = fitFunc->GetParError(1));
+    e1836.push_back(1000*centroid);
+    e1836er.push_back(1000*fitFunc->GetParError(1));
+    centroid_1836.push_back(centroidbin = EsumAxis->FindBin(centroid));
+    centerr_1836.push_back(centroiderrbin = EsumAxis->FindBin(centerr1836));
+    cent1836[i] = centroid;
+    centerror1836[i] =  centerr1836;
+  }
+
+  //Y88 898keV (in channel numbers)
+  for(Int_t i = 0; i < hGamma_Y88->GetNbinsY(); i++){
+    Y88_898keV_channels[i]->cd();
+    Double_t binmaxcenter = 0,maxbincontent = 0,fitrangelow,fitrangehigh;
+    Int_t fitrangelowbin,fitrangehighbin,centroidbin,centroiderrbin;
+    fitrangelow = 2605; 
+    fitrangehigh = 3800;
+
+    hResolution = hGamma_Y88->ProjectionX(Form("detchannel_%d_898keV",i),i,i);
+    TAxis *EsumAxis = hGamma_Y88->GetXaxis();
+    fitrangelowbin = EsumAxis->FindBin(fitrangelow); 
+    fitrangehighbin = EsumAxis->FindBin(fitrangehigh); 
+    
+    Int_t binmax = 0;
+    for(Int_t j = fitrangelowbin; j <= fitrangehighbin; j++){
+      Int_t temp = hResolution->GetBinContent(j);
+      if(temp > maxbincontent){
+	maxbincontent = temp;
+	binmax = j;
+	binmaxcenter = hResolution->GetXaxis()->GetBinCenter(binmax);
+      }
+    }
+    //cout << "binmax for detector "<< i << " occurs at " << binmax << " and is " << maxbincontent << ", binmaxcenter = " << binmaxcenter << endl;
+    Double_t bkgndlowoffset = 708.0;
+    Double_t bkgndhighoffset = 530.0;
+
+    //fits
+    TF1 *linfit = new TF1("linfit",linearbkgnd,binmaxcenter-bkgndlowoffset,binmaxcenter-bkgndhighoffset,2);  //linear fit for bkgrnd
+    //linfit->SetParameters(16874,-22104);
+    hResolution->Fit(linfit,"MRQ");
+    Double_t bkgdVal = linfit->Eval(binmaxcenter);
+    //cout << "binmax for detector "<< i << " occurs at " << binmax << " and is " << maxbincontent << ", background = " << bkgdVal << endl;    
+
+    TF1 *fitFunc = new TF1("fitFunc",fitFunction,fitrangelow,fitrangehigh,5);
+    fitFunc->SetParameter(0,maxbincontent-bkgdVal);
+    fitFunc->SetParameter(1,binmaxcenter);
+    fitFunc->SetParameter(2,0.04892);
+    fitFunc->SetParameter(3,linfit->GetParameter(0));
+    fitFunc->SetParameter(4,linfit->GetParameter(1));
+    
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->GetXaxis()->SetRangeUser(fitrangelow - 708.0,fitrangehigh + 708.0);
+    hResolution->Draw();
+    linfit->SetLineColor(kBlue);
+    linfit->Draw("same");
+    
+    centroid = fitFunc->GetParameter(1);
+    centerr898 = fitFunc->GetParError(1);
+    //cout << "At 1274keV: centroid for det " << i << " = " << centroid << endl;
+    if(centroid == 0){
+      centroid = -3258.9; //just to avoid a blow up at 0, 77 and 87
+    }
+    centroid_898channel.push_back(centroid);
+    centroid_898channelerr.push_back(centerr898);
+  }
+  //Y88 1836keV (in channel numbers)
+  for(Int_t i = 0; i < hGamma_Y88->GetNbinsY(); i++){
+    Y88_1836keV_channels[i]->cd();
+    Double_t binmaxcenter = 0,maxbincontent = 0,fitrangelow,fitrangehigh;
+    Int_t fitrangelowbin,fitrangehighbin,centroidbin,centroiderrbin;
+    fitrangelow = 6000; 
+    fitrangehigh = 8000;
+
+    hResolution = hGamma_Y88->ProjectionX(Form("detchannel_%d_1836keV",i),i,i);
+    TAxis *EsumAxis = hGamma_Y88->GetXaxis();
+    fitrangelowbin = EsumAxis->FindBin(fitrangelow); 
+    fitrangehighbin = EsumAxis->FindBin(fitrangehigh); 
+    
+    Int_t binmax = 0;
+    for(Int_t j = fitrangelowbin; j <= fitrangehighbin; j++){
+      Int_t temp = hResolution->GetBinContent(j);
+      if(temp > maxbincontent){
+	maxbincontent = temp;
+	binmax = j;
+	binmaxcenter = hResolution->GetXaxis()->GetBinCenter(binmax);
+      }
+    }
+    //cout << "binmax for detector "<< i << " occurs at " << binmax << " and is " << maxbincontent << ", binmaxcenter = " << binmaxcenter << endl;
+    Double_t bkgndlowoffset = 708.0;
+    Double_t bkgndhighoffset = 530.0;
+
+    //fits
+    TF1 *linfit = new TF1("linfit",linearbkgnd,binmaxcenter-bkgndlowoffset,binmaxcenter-bkgndhighoffset,2);  //linear fit for bkgrnd
+    //linfit->SetParameters(16874,-22104);
+    hResolution->Fit(linfit,"MRQ");
+    Double_t bkgdVal = linfit->Eval(binmaxcenter);
+    //cout << "binmax for detector "<< i << " occurs at " << binmax << " and is " << maxbincontent << ", background = " << bkgdVal << endl;    
+
+    TF1 *fitFunc = new TF1("fitFunc",fitFunction,fitrangelow,fitrangehigh,5);
+    fitFunc->SetParameter(0,maxbincontent-bkgdVal);
+    fitFunc->SetParameter(1,binmaxcenter);
+    fitFunc->SetParameter(2,0.04892);
+    fitFunc->SetParameter(3,linfit->GetParameter(0));
+    fitFunc->SetParameter(4,linfit->GetParameter(1));
+    
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->GetXaxis()->SetRangeUser(fitrangelow - 708.0,fitrangehigh + 708.0);
+    hResolution->Draw();
+    linfit->SetLineColor(kBlue);
+    linfit->Draw("same");
+    
+    centroid = fitFunc->GetParameter(1);
+    centerr1836 = fitFunc->GetParError(1);
+    //cout << "At 1274keV: centroid for det " << i << " = " << centroid << endl;
+    if(centroid == 0){
+      centroid = -6710.99; //just to avoid a blow up at 0, 77 and 87
+    }
+    centroid_1836channel.push_back(centroid);
+    centroid_1836channelerr.push_back(centerr1836);
+  }
+
+  //PuBe 3900keV and 4400keV  
+  for(Int_t i = 0; i < hGammaCalib_PuBe->GetNbinsY(); i++){
+    PuBe_fits[i]->cd(); 
+    Double_t binmaxcenter = 0, maxbincontent = 0,fitrangelow,fitrangehigh, binmaxcenter2 = 0, maxbincontent2 = 0,fitrangelow2,fitrangehigh2;
+    Int_t fitrangelowbin,fitrangehighbin,fitrangelowbin2,fitrangehighbin2,centroidbin,centroiderrbin,centroidbin2,centroiderrbin2;
+    //prompt user for fit ranges
+    fitrangelow = 3.60; 
+    fitrangehigh = 4.10;
+    fitrangelow2 = 4.20;
+    fitrangehigh2 = 4.82;
+    
+    hResolution = hGammaCalib_PuBe->ProjectionX(Form("detector_%d_3940keV",i),i,i);
+    TAxis *EsumAxis = hGammaCalib_PuBe->GetXaxis();
+    fitrangelowbin = EsumAxis->FindBin(fitrangelow); 
+    fitrangehighbin = EsumAxis->FindBin(fitrangehigh);
+    fitrangelowbin2 = EsumAxis->FindBin(fitrangelow2); 
+    fitrangehighbin2 = EsumAxis->FindBin(fitrangehigh2);
+    
+    Int_t binmax = 0,binmax2 = 0;
+    for(Int_t j = fitrangelowbin; j <= fitrangehighbin; j++){
+      Int_t temp = hResolution->GetBinContent(j);
+      if(temp > maxbincontent){
+	maxbincontent = temp;
+	binmax = j;
+	binmaxcenter = hResolution->GetXaxis()->GetBinCenter(binmax);
+      }
+    }
+    for(Int_t j = fitrangelowbin2; j <= fitrangehighbin2; j++){
+      Int_t temp2 = hResolution->GetBinContent(j);
+      if(temp2 > maxbincontent2){
+	maxbincontent2 = temp2;
+	binmax2 = j;
+	binmaxcenter2 = hResolution->GetXaxis()->GetBinCenter(binmax2);
+      }
+    }
+    //cout << "binmax for detector "<< i << " occurs at " << binmax << " and is " << maxbincontent << ", binmaxcenter = " << binmaxcenter << " for 3.9MeV peak and for 4.4MeV peak bin max occurs at " << binmax2 << " and is " << maxbincontent2 << ", binmaxcenter2 = " << binmaxcenter2 << endl;
+    Double_t bkgndlowoffset = 0.2;
+    Double_t bkgndhighoffset = 0.15;
+    //calculating compton edges
+    Double_t comp3pt9 = comptonE(3.9);   
+    Double_t comp4pt4 = comptonE(4.4);
+    //cout << "4.4 MeV compton edge = " << comp4pt4 << endl;
+
+    TF1 *fitFunc = new TF1("fitFunc",TwoGFunction,comp3pt9,fitrangehigh2,6); //fitrangelow,fitrangehigh2
+    fitFunc->SetParameter(0,maxbincontent);
+    fitFunc->SetParameter(1,binmaxcenter);
+    fitFunc->SetParameter(2,0.219512); 
+    fitFunc->SetParameter(3,maxbincontent2);
+    fitFunc->SetParameter(4,binmaxcenter2);
+    fitFunc->SetParameter(5,0.151507);
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->GetXaxis()->SetRangeUser(fitrangelow -0.2,fitrangehigh2 + 0.2);
+    hResolution->Draw();
+    fitFunc->Draw("same");
+
+    centroid1 = fitFunc->GetParameter(1); 
+    centerr3900 = fitFunc->GetParError(1);
+    centroid2 = fitFunc->GetParameter(4);
+    centerr4400 = fitFunc->GetParError(4);
+    sigma1 = fitFunc->GetParameter(2);
+    sigma2 = fitFunc->GetParameter(5);
+    sigmaerr39 = fitFunc->GetParError(2);
+    sigmaerr44 = fitFunc->GetParError(5);
+
+    if(centroid1 == 0){ //just to avoid a blow up at 0, 77 and 87
+      centroid1 = -3.900;
+    }
+    if(centroid2 == 0){ //just to avoid a blow up at 0, 77 and 87
+      centroid2 = -4.400;
+    }
+    if(sigma1 < 0){   //convert negative sigma's to positive
+      sigma1 = fabs(sigma1);
+      sigmaerr39 = fabs(sigmaerr39);
+    }
+    if(sigma2 < 0){
+      sigma2 = fabs(sigma2);
+      sigmaerr44 = fabs(sigmaerr44);
+    }
+    if(centerr3900 < 0){
+      centerr3900 = fabs(centerr3900);
+    }
+    if(centerr4400 < 0){
+      centerr4400 = fabs(centerr4400);
+    }
+    FWHM1 = sigma1 * 2.35;
+    FWHM2 = sigma2 * 2.35;
+    resolution39 = FWHM1/centroid1;
+    resolution44 = FWHM2/centroid2;
+    resolutions_PuBe_3900keV.push_back(resolution39);
+    resolutions_PuBe_4400keV.push_back(resolution44);
+    resolutions_PuBe_3900keVerr.push_back(resolutionerr39 = (sigmaerr39 * 2.35)/centroid1);
+    resolutions_PuBe_4400keVerr.push_back(resolutionerr44 = (sigmaerr44 * 2.35)/centroid2);
+
+    //cout << "detector num " << i << ", c1 = " << centroid1 << ", c2 = " << centroid2 << ", sigma39 = " << sigma1 << ", sigma44 = " << sigma2 << ", reso39 = " << resolution39 << ", reso44 = " << resolution44 << endl;
+    centroid_3900.push_back(centroidbin = EsumAxis->FindBin(centroid1));
+    centroid_4400.push_back(centroidbin2 = EsumAxis->FindBin(centroid2));
+    centerr_3900.push_back(centroiderrbin = EsumAxis->FindBin(centerr3900));
+    centerr_4400.push_back(centroiderrbin2 = EsumAxis->FindBin(centerr4400));
+    e3900.push_back(1000*centroid1);
+    e3900er.push_back(1000*fitFunc->GetParError(1));
+    e4400.push_back(1000*centroid2);
+    e4400er.push_back(1000*fitFunc->GetParError(4));		      
+
+    cent3900[i] = centroid1;
+    cent4400[i] = centroid2;
+    centerror3900[i] =  centerr3900;
+    centerror4400[i] =  centerr4400;
+  }
+  //PuBe (in channel numbers)
+  for(Int_t i = 0; i < hGamma_PuBe->GetNbinsY(); i++){
+    PuBe_channels[i]->cd(); 
+    Double_t binmaxcenter = 0, maxbincontent = 0,fitrangelow,fitrangehigh, binmaxcenter2 = 0, maxbincontent2 = 0,fitrangelow2,fitrangehigh2;
+    Int_t fitrangelowbin,fitrangehighbin,fitrangelowbin2,fitrangehighbin2,centroidbin,centroiderrbin,centroidbin2,centroiderrbin2;
+    //prompt user for fit ranges
+    fitrangelow = 13000;   //12482 13775
+    fitrangehigh = 14700;  //14282 15687
+    fitrangelow2 = 15300;  //14608 16070
+    fitrangehigh2 = 17000; //16500
+    
+    hResolution = hGamma_PuBe->ProjectionX(Form("detect_%d_PuBe",i),i,i);
+    TAxis *EsumAxis = hGamma_PuBe->GetXaxis();
+    fitrangelowbin = EsumAxis->FindBin(fitrangelow); 
+    fitrangehighbin = EsumAxis->FindBin(fitrangehigh);
+    fitrangelowbin2 = EsumAxis->FindBin(fitrangelow2); 
+    fitrangehighbin2 = EsumAxis->FindBin(fitrangehigh2);
+    
+    Int_t binmax = 0,binmax2 = 0;
+    for(Int_t j = fitrangelowbin; j <= fitrangehighbin; j++){
+      Int_t temp = hResolution->GetBinContent(j);
+      if(temp > maxbincontent){
+	maxbincontent = temp;
+	binmax = j;
+	binmaxcenter = hResolution->GetXaxis()->GetBinCenter(binmax);
+      }
+    }
+    for(Int_t j = fitrangelowbin2; j <= fitrangehighbin2; j++){
+      Int_t temp2 = hResolution->GetBinContent(j);
+      if(temp2 > maxbincontent2){
+	maxbincontent2 = temp2;
+	binmax2 = j;
+	binmaxcenter2 = hResolution->GetXaxis()->GetBinCenter(binmax2);
+      }
+    }
+    //cout << "Centroid of 4.4 MeV peak = " << binmaxcenter2 << endl;
+
+    //linear fit for background
+    TF1 *linfit = new TF1("linfit",linearbkgnd,10500,11500,2);  //linear fit for bkgrnd
+    //linfit->SetParameters(16874,-22104);
+    hResolution->Fit(linfit,"MRQ");
+    Double_t bkgdVal = linfit->Eval(binmaxcenter);
+    Double_t bkgdVal2 = linfit->Eval(binmaxcenter2);
+
+    TF1 *fitFunc = new TF1("fitFunc",TwoGFunction,fitrangelow,fitrangehigh2,6);
+    fitFunc->SetParameter(0,maxbincontent-bkgdVal);
+    fitFunc->SetParameter(1,binmaxcenter);
+    fitFunc->SetParameter(2,800);    //0.219512
+    fitFunc->SetParameter(3,maxbincontent2-bkgdVal2);
+    fitFunc->SetParameter(4,binmaxcenter2);
+    fitFunc->SetParameter(5,450);    //0.151507
+    hResolution->Fit("fitFunc","MQR");
+    hResolution->GetXaxis()->SetRangeUser(fitrangelow - 708.0,fitrangehigh2 + 708.0);
+    hResolution->Draw();
+    fitFunc->Draw("same");
+
+    centroid1 = fitFunc->GetParameter(1); 
+    centerr3900 = fitFunc->GetParError(1);
+    centroid2 = fitFunc->GetParameter(4);
+    centerr4400 = fitFunc->GetParError(4);
+    Double_t width4MeV = fitFunc->GetParameter(5);
+
+    //fit of 4.4 MeV peak
+    TF1 *fitfunc4MeV = new TF1("fitfunc4MeV",gaussianpeak,binmaxcenter2-450,binmaxcenter2+500,3);
+    fitfunc4MeV->SetParameter(0,maxbincontent2-bkgdVal2);
+    fitfunc4MeV->SetParameter(1,centroid2);
+    fitfunc4MeV->SetParameter(2,width4MeV);
+    hResolution->Fit("fitfunc4MeV","MQR");
+    fitfunc4MeV->SetLineColor(kBlack);
+    fitfunc4MeV->Draw("same");
+    Double_t channelcent = fitfunc4MeV->GetParameter(1);
+    Double_t channelcenterr = fitfunc4MeV->GetParError(1);
+
+    if(centroid1 == 0){ //just to avoid a blow up at 0, 77 and 87
+      centroid1 = -14190.0;
+    }
+    if(centroid2 == 0){ //just to avoid a blow up at 0, 77 and 87
+      centroid2 = -15990.0;
+      channelcent = -15990.0;
+    }
+    if(centerr3900 < 0){
+      centerr3900 = fabs(centerr3900);
+    }
+    if(centerr4400 < 0){
+      centerr4400 = fabs(centerr4400);
+      channelcenterr = fabs(channelcenterr);
+    }
+    centroid_3900channel.push_back(centroid1);
+    centroid_3900channelerr.push_back(centerr3900);
+    centroid_4400channel.push_back(centroid2);
+    centroid_4400channelerr.push_back(centerr4400);
+    
+    channelcntroids.push_back(channelcent);
+    channnelcentroider.push_back(channelcenterr);
+  }
+ 
+  c10000->cd();
+  //*****************************filling resolution TGraphs
+  //resolution vs detector number
+  for(Int_t i = 0; i < resolutions_Na22_511keV.size(); i++){  
+    detectorresol_Na22_511keV->SetPoint(detectorresol_Na22_511keV->GetN(),i,resolutions_Na22_511keV.at(i));
+    detectorresol_Na22_1274keV->SetPoint(detectorresol_Na22_1274keV->GetN(),i,resolutions_Na22_1274keV.at(i));
+    detectorresol_Y88_898keV->SetPoint(detectorresol_Y88_898keV->GetN(),i,resolutions_Y88_898keV.at(i));
+    detectorresol_Y88_1836keV->SetPoint(detectorresol_Y88_1836keV->GetN(),i,resolutions_Y88_1836keV.at(i));
+    detectorresol_PuBe_3900keV->SetPoint(detectorresol_PuBe_3900keV->GetN(),i,resolutions_PuBe_3900keV.at(i));
+    detectorresol_PuBe_4400keV->SetPoint(detectorresol_PuBe_4400keV->GetN(),i,resolutions_PuBe_4400keV.at(i)); 
+    if(i == 0 || i == 77 || i == 87){
+      detectorresol_Na22_511keV->RemovePoint(i);
+      detectorresol_Na22_1274keV->RemovePoint(i);
+      detectorresol_Y88_898keV->RemovePoint(i);
+      detectorresol_Y88_1836keV->RemovePoint(i);
+      detectorresol_PuBe_3900keV->RemovePoint(i);
+      detectorresol_PuBe_4400keV->RemovePoint(i);
+    }
+  }
+  c10->cd();
+  detectorresol_Na22_511keV->SetMarkerStyle(21);
+  detectorresol_Na22_511keV->SetMarkerColor(2);
+  detectorresol_Na22_511keV->Draw("AP");
+  detectorresol_Na22_1274keV->SetMarkerStyle(47);
+  detectorresol_Na22_1274keV->SetMarkerColor(44);
+  detectorresol_Na22_1274keV->Draw("P");
+  detectorresol_Y88_898keV->SetMarkerStyle(22);
+  detectorresol_Y88_898keV->SetMarkerColor(12);
+  detectorresol_Y88_898keV->SetMarkerStyle(29);
+  detectorresol_Y88_898keV->SetMarkerColor(5);
+  detectorresol_Y88_898keV->Draw("P");
+  detectorresol_Y88_1836keV->SetMarkerStyle(8);
+  detectorresol_Y88_1836keV->SetMarkerColor(6);
+  detectorresol_Y88_1836keV->Draw("P");
+  detectorresol_PuBe_3900keV->SetMarkerStyle(34);
+  detectorresol_PuBe_3900keV->SetMarkerColor(8);
+  detectorresol_PuBe_3900keV->Draw("P");
+  detectorresol_PuBe_4400keV->SetMarkerStyle(33);
+  detectorresol_PuBe_4400keV->SetMarkerColor(4);
+  detectorresol_PuBe_4400keV->Draw("P");
+  detectorresol_Na22_511keV->GetXaxis()->SetTitle("detector number");
+  detectorresol_Na22_511keV->GetXaxis()->CenterTitle();
+  detectorresol_Na22_511keV->GetYaxis()->SetTitle("resolution");
+  detectorresol_Na22_511keV->GetYaxis()->CenterTitle();
+  gPad->Update();
+  gPad->Modified();
+  detectorresol_Na22_511keV->GetXaxis()->SetLimits(0.0,165.0);
+  detectorresol_Na22_511keV->SetMinimum(0.03);
+  detectorresol_Na22_511keV->SetMaximum(0.32);
+  gPad->BuildLegend();
+
+  //c10000->cd();
+  
+  //resolution vs energy
+  //fitting the resolution_vs_energy plot for each detector
+  Int_t a = 0,h = 0,hh = 0, k = 0, l = 0,m = 0,n = 0, p = 0, q = 0, r = 0, aa = 0, bb = 0, cc = 0, dd = 0, ee = 0;
+  TF1 *resofitfun = new TF1("resofitfun","1/sqrt(expo([0]+[1]*x))+[2]", 400,4500);
+  TF1 *resofitfunf = new TF1("resofitfunf","1/sqrt(expo([0]+[1]*x))+[2]", 400,4500); 
+  for(int i = 0; i < centroid_511.size(); i++){ 
+    r = 0;
+    if(i != 0){
+      if(i != 77){
+	if(i != 87){
+	  detresolution[i]->cd();
+	  for(int j = 0; j < LitEnergies.size(); j++){
+	    if(j == 0){
+	      detectorresolution[i].SetPoint(r, LitEnergies.at(j), resolutions_Na22_511keV.at(i));
+	      detectorresolution[i].SetPointError(r, 0, resolutions_Na22_1274keVerr.at(i));
+	      //detectorresolution[i].TGraphErrors(r,&(LitEnergies[j]), &(resolutions_Na22_511keV[i]), 0, &(resolutions_Na22_511keVerr[i]));
+	    }
+	    if(j == 1){
+	      detectorresolution[i].SetPoint(r, LitEnergies.at(j), resolutions_Na22_1274keV.at(i));
+	      detectorresolution[i].SetPointError(r, 0, resolutions_Na22_1274keVerr.at(i));
+	    }
+	    if(j == 2){
+	      detectorresolution[i].SetPoint(r, LitEnergies.at(j), resolutions_Y88_898keV.at(i));
+	      detectorresolution[i].SetPointError(r, 0, resolutions_Y88_898keVerr.at(i));
+	    }
+	    if(j == 3){
+	      detectorresolution[i].SetPoint(r, LitEnergies.at(j), resolutions_Y88_1836keV.at(i));
+	      detectorresolution[i].SetPointError(r, 0, resolutions_Y88_1836keVerr.at(i));
+	    }
+	    /*if(j == 4){
+	      detectorresolution[i].SetPoint(r, LitEnergies.at(j), resolutions_PuBe_3900keV.at(i));
+	      detectorresolution[i].SetPointError(r, 0, resolutions_PuBe_3900keVerr.at(i));
+	      }*/
+	    if(j == 5){
+	      detectorresolution[i].SetPoint(r, LitEnergies.at(j), resolutions_PuBe_4400keV.at(i));
+	      detectorresolution[i].SetPointError(r, 0, resolutions_PuBe_4400keVerr.at(i));
+	    }
+	    r = r + 1;
+	  }
+	}
+      }
+    }
+    detectorresolution[i].SetMarkerStyle(20);
+    detectorresolution[i].Draw("AP");
+    detectorresolution[i].GetXaxis()->SetTitle("Lit energy (keV)");
+    detectorresolution[i].GetXaxis()->CenterTitle();
+    //detectorresolution[i].GetYaxis()->SetTitle("Resolution (FWHM in keV)");
+    detectorresolution[i].GetYaxis()->SetTitle("Resolution");
+    detectorresolution[i].GetYaxis()->CenterTitle();
+    detectorresolution[i].SetTitle(Form("Detector_num_%d",i)); 
+    //fit
+    detectorresolution[i].Fit(resofitfun, "MRQ");
+    gPad->Update();
+  }
+  c10000->cd();
+  
+  //fitting the resolution_vs_energy plot for all detectors together
+  c11->cd();
+  for(int i = 0; i < centroid_511.size(); i++){ 
+    a = 0;
+    if(i != 0){
+      if(i != 77){
+	if(i != 87){
+	  for(int j = 0; j < LitEnergies.size(); j++){
+	    if(j == 0){
+	      detector_resolution->SetPoint(a, LitEnergies.at(j),resolutions_Na22_511keV.at(i));
+	      detector_resolution->SetPointError(a, 0, resolutions_Na22_511keVerr.at(i));
+	      //detector_resolution->SetPointError(a, LitEnergiesErr.at(j), resolutions_Na22_511keVerr.at(i));
+	    }
+	    else if(j == 1){
+	      detector_resolution->SetPoint(a, LitEnergies.at(j),resolutions_Na22_1274keV.at(i));
+	      detector_resolution->SetPointError(a, 0, resolutions_Na22_1274keVerr.at(i));
+	      //detector_resolution->SetPointError(a, LitEnergiesErr.at(j), resolutions_Na22_1274keVerr.at(i));
+	    }
+	    else if(j == 2){
+	      detector_resolution->SetPoint(a, LitEnergies.at(j),resolutions_Y88_898keV.at(i));
+	      detector_resolution->SetPointError(a, 0, resolutions_Y88_898keVerr.at(i));
+	      //detector_resolution->SetPointError(a, LitEnergiesErr.at(j), resolutions_Y88_898keVerr.at(i));
+	    }
+	    else if(j == 3){
+	      detector_resolution->SetPoint(a, LitEnergies.at(j), resolutions_Y88_1836keV.at(i));
+	      detector_resolution->SetPointError(a, 0, resolutions_Y88_1836keVerr.at(i));
+	      //detector_resolution->SetPointError(a, LitEnergiesErr.at(j), resolutions_Y88_1836keVerr.at(i));
+	    }
+	    /*else if(j == 4){
+	      detector_resolution->SetPoint(a, LitEnergies.at(j), resolutions_PuBe_3900keV.at(i));
+	      detector_resolution->SetPointError(a, 0, resolutions_PuBe_3900keVerr.at(i));
+	      //detector_resolution->SetPointError(a, LitEnergiesErr.at(j), resolutions_PuBe_3900keVerr.at(i));
+	      }*/
+	    else if(j == 5){
+	      detector_resolution->SetPoint(a, LitEnergies.at(j), resolutions_PuBe_4400keV.at(i));
+	      detector_resolution->SetPointError(a, 0, resolutions_PuBe_4400keVerr.at(i));
+	      //detector_resolution->SetPointError(a, LitEnergiesErr.at(j), resolutions_PuBe_4400keVerr.at(i));
+	    }
+	    a = a + 1;
+	  }
+	}
+      }
+    }
+  }
+  //c11->cd();
+  detector_resolution->SetMarkerStyle(20);
+  detector_resolution->Draw("AP");
+  detector_resolution->GetXaxis()->SetTitle("Literature Energy values (keV)");
+  detector_resolution->GetXaxis()->CenterTitle();
+  detector_resolution->GetYaxis()->SetTitle("Resolution");
+  detector_resolution->GetYaxis()->CenterTitle();
+  //fit
+  detector_resolution->Fit(resofitfunf, "MRQ");
+  //resofitfunf->Draw("same");
+  gPad->Update();
+  gPad->Modified();
+  //gSystem->ProcessEvents();
+
+  /*for(Int_t i = 0; i < centroid_511.size(); i++){
+    cout << "centroid_511 = " << centroid_511[i] << ", 511_Err = " << centerr_511[i] << ", centroid_4400 = " << centroid_4400[i] << ", 4400_Err = " << centerr_4400[i] << endl;
+    }
+    cout << "size of vector " << centroid_511.size() << ", Lit E = " << LitEnergies.size() <<endl;*/
+
+  c10000->cd();
+
+  //calibration
+  //linear fit detectors individually
+  TF1 *tgraphblinfit = new TF1("tgraphblinfit",linearbkgnd, 40,470,2);     //linear fit
+  tgraphblinfit->SetParameters(-35.4,10.4);
+  TF1 *tgraphbqfit = new TF1("tgraphbqfit", quadraticbkgnd, 40,470,3);     //quad fit
+  //tgraphbqfit->SetParameters(0.526,9.951,0.0003224);
+  
+  for(int i = 0; i < centroid_511.size(); i++){ 
+    h = 0;
+    if(i != 0){
+      if(i != 77){
+	if(i != 87){
+	  calibvector[i]->cd();
+	  for(int j = 0; j < LitEnergies.size(); j++){
+	    if(j == 0){
+	      detectorcalibs[i].SetPoint(h, centroid_511.at(i),LitEnergies.at(j));
+	      detectorcalibs[i].SetPointError(h, centerr_511.at(i), LitEnergiesErr.at(j));
+	      //detectorcalibs[i] = new TGraphErrors(h, cent511, LitEnergiesarray, centerror511, LitEnergiesErrarray); 
+	      //detectorcalibs[i] = TGraphErrors(h, cent511, LitEnergiesarray, centerror511, LitEnergiesErrarray); 
+	    }
+	    if(j == 1){
+	      detectorcalibs[i].SetPoint(h, centroid_1274.at(i),LitEnergies.at(j));
+	      detectorcalibs[i].SetPointError(h, centerr_1274.at(i), LitEnergiesErr.at(j));
+	      //detectorcalibs[i] = TGraphErrors(h, cent1274, LitEnergiesarray, centerror1274, LitEnergiesErrarray);
+	    }
+	    if(j == 2){
+	      detectorcalibs[i].SetPoint(h, centroid_898.at(i),LitEnergies.at(j));
+	      detectorcalibs[i].SetPointError(h, centerr_898.at(i), LitEnergiesErr.at(j));
+	      //detectorcalibs[i] = TGraphErrors(h, cent898, LitEnergiesarray, centerror898, LitEnergiesErrarray);
+	    }
+	    if(j == 3){
+	      detectorcalibs[i].SetPoint(h, centroid_1836.at(i),LitEnergies.at(j));
+	      detectorcalibs[i].SetPointError(h, centerr_1836.at(i), LitEnergiesErr.at(j));
+	      //detectorcalibs[i] = TGraphErrors(h, cent1836, LitEnergiesarray, centerror1836, LitEnergiesErrarray);
+	    }
+	    if(j == 4){
+	      detectorcalibs[i].SetPoint(h, centroid_3900.at(i),LitEnergies.at(j));
+	      detectorcalibs[i].SetPointError(h, centerr_3900.at(i), LitEnergiesErr.at(j));
+	      //detectorcalibs[i] = TGraphErrors(h, cent3900, LitEnergiesarray, centerror3900, LitEnergiesErrarray);
+	    }
+	    if(j == 5){
+	      detectorcalibs[i].SetPoint(h, centroid_4400.at(i),LitEnergies.at(j));
+	      detectorcalibs[i].SetPointError(h, centerr_4400.at(i), LitEnergiesErr.at(j));
+	      //detectorcalibs[i]= TGraphErrors(h, cent4400, LitEnergiesarray, centerror4400, LitEnergiesErrarray);
+	    }
+	    h = h + 1;
+	  }
+	}
+      }
+    }
+    detectorcalibs[i].SetMarkerStyle(20);
+    detectorcalibs[i].Draw("AP");
+    detectorcalibs[i].GetXaxis()->SetTitle("Channel Number");
+    detectorcalibs[i].GetXaxis()->CenterTitle();
+    detectorcalibs[i].GetYaxis()->SetTitle("Literature Energy (keV)");
+    detectorcalibs[i].GetYaxis()->CenterTitle();
+    detectorcalibs[i].SetTitle(Form("Detector_num_%d",i));
+    //linear fit
+    detectorcalibs[i].Fit(tgraphblinfit,"MRQ");
+    linfitp0.push_back(tgraphblinfit->GetParameter(0));
+    linfitp1.push_back(tgraphblinfit->GetParameter(1));
+    linfitp0err.push_back(tgraphblinfit->GetParError(0));
+    linfitp1err.push_back(tgraphblinfit->GetParError(1));
+    gPad->Update();
+  }
+
+  //*****************quadratic fit detectors individually (Lit E in keV vrs Channels/bins)
+  for(int i = 0; i < centroid_3900.size(); i++){ 
+    hh = 0;
+    //if(i != 0){
+    //if(i != 77){
+    //if(i != 87){
+    calibvectorclone[i]->cd();
+    for(int j = 0; j < LitEnergies.size(); j++){
+      if(j == 0){
+	detectorcalibsq[i].SetPoint(hh, centroid_511.at(i), LitEnergies.at(j));
+	detectorcalibsq[i].SetPointError(hh, centerr_511.at(i), LitEnergiesErr.at(j));
+      }
+      if(j == 1){
+	detectorcalibsq[i].SetPoint(hh, centroid_1274.at(i), LitEnergies.at(j));
+	detectorcalibsq[i].SetPointError(hh, centerr_511.at(i), LitEnergiesErr.at(j));
+      }
+      if(j == 2){
+	detectorcalibsq[i].SetPoint(hh, centroid_898.at(i), LitEnergies.at(j));
+	detectorcalibsq[i].SetPointError(hh, centerr_511.at(i), LitEnergiesErr.at(j));
+      }
+      if(j == 3){
+	detectorcalibsq[i].SetPoint(hh, centroid_1836.at(i), LitEnergies.at(j));
+	detectorcalibsq[i].SetPointError(hh, centerr_511.at(i), LitEnergiesErr.at(j));
+      }
+      if(j == 4){
+	detectorcalibsq[i].SetPoint(hh, centroid_3900.at(i), LitEnergies.at(j));
+	detectorcalibsq[i].SetPointError(hh, centerr_511.at(i), LitEnergiesErr.at(j));
+      }
+      if(j == 5){
+	detectorcalibsq[i].SetPoint(hh, centroid_4400.at(i), LitEnergies.at(j));
+	detectorcalibsq[i].SetPointError(hh, centerr_511.at(i), LitEnergiesErr.at(j));
+      }
+      hh = hh + 1;
+    }
+    //}
+    //}
+    //}
+    detectorcalibsq[i].SetMarkerStyle(20);
+    detectorcalibsq[i].Draw("AP");
+    detectorcalibsq[i].GetXaxis()->SetTitle("Channel Number");
+    detectorcalibsq[i].GetXaxis()->CenterTitle();
+    detectorcalibsq[i].GetYaxis()->SetTitle("Literature Energy (keV)");
+    detectorcalibsq[i].GetYaxis()->CenterTitle();
+    detectorcalibsq[i].SetTitle(Form("Detector_num_%d",i));
+    //quadratic fit
+    detectorcalibsq[i].Fit(tgraphbqfit,"MRQ");
+    //tgraphblinfit->SetLineColor("kBlue");
+    //tgraphblinfit->Draw("same");
+    quadfitp0.push_back(tgraphbqfit->GetParameter(0));
+    quadfitp1.push_back(tgraphbqfit->GetParameter(1));
+    quadfitp2.push_back(tgraphbqfit->GetParameter(2));
+    quadfitp0err.push_back(tgraphbqfit->GetParError(0));
+    quadfitp1err.push_back(tgraphbqfit->GetParError(1));
+    quadfitp2err.push_back(tgraphbqfit->GetParError(2));
+    gPad->Update();
+  }
+  //write p2 values to file to be used for calibrations
+  for(Int_t i = 0; i < quadfitp2.size(); i++){
+    if(i == 0){
+      quadfitp2[i] = 0.00000;
+    }
+    if(i == 77){
+      quadfitp2[i] = 0.00000;
+    }
+    if(i == 87){
+      quadfitp2[i] = 0.00000;
+    }
+    output_file << i << "\t" << quadfitp2[i]  << endl;  //write p2 values to file
+  }
+
+  //********************* lit E in keV vs centroids in keV
+  for(int i = 0; i < centroid_3900.size(); i++){ 
+    aa = 0;
+    calibcentroidv[i]->cd();
+    for(int j = 0; j < LitEnergies.size(); j++){
+      if(j == 0){
+	centroidsl[i].SetPoint(aa, e511.at(i), LitEnergies.at(j));
+	centroidsl[i].SetPointError(aa, e511er.at(i), LitEnergiesErr.at(j));
+	centroidsq[i].SetPoint(aa, e511.at(i), LitEnergies.at(j));
+	centroidsq[i].SetPointError(aa, e511er.at(i), LitEnergiesErr.at(j));
+      }
+      if(j == 1){
+	centroidsl[i].SetPoint(aa, e1274.at(i), LitEnergies.at(j));
+	centroidsl[i].SetPointError(aa, e1274er.at(i), LitEnergiesErr.at(j));
+	centroidsq[i].SetPoint(aa, e1274.at(i), LitEnergies.at(j));
+	centroidsq[i].SetPointError(aa, e1274er.at(i), LitEnergiesErr.at(j));
+      }
+      if(j == 2){
+	centroidsl[i].SetPoint(aa, e898.at(i), LitEnergies.at(j));
+	centroidsl[i].SetPointError(aa, e898er.at(i), LitEnergiesErr.at(j));
+	centroidsq[i].SetPoint(aa, e898.at(i), LitEnergies.at(j));
+	centroidsq[i].SetPointError(aa, e898er.at(i), LitEnergiesErr.at(j));
+      }
+      if(j == 3){
+	centroidsl[i].SetPoint(aa, e1836.at(i), LitEnergies.at(j));
+	centroidsl[i].SetPointError(aa, e1836er.at(i), LitEnergiesErr.at(j));
+	centroidsq[i].SetPoint(aa, e1836.at(i), LitEnergies.at(j));
+	centroidsq[i].SetPointError(aa, e1836er.at(i), LitEnergiesErr.at(j));
+      }
+      if(j == 4){
+	centroidsl[i].SetPoint(aa, e3900.at(i), LitEnergies.at(j));
+	centroidsl[i].SetPointError(aa, e3900er.at(i), LitEnergiesErr.at(j));
+	centroidsq[i].SetPoint(aa, e3900.at(i), LitEnergies.at(j));
+	centroidsq[i].SetPointError(aa, e3900er.at(i), LitEnergiesErr.at(j));
+      }
+      if(j == 5){
+	centroidsl[i].SetPoint(aa, e4400.at(i), LitEnergies.at(j));
+	centroidsl[i].SetPointError(aa, e4400er.at(i), LitEnergiesErr.at(j));
+	centroidsq[i].SetPoint(aa, e4400.at(i), LitEnergies.at(j));
+	centroidsq[i].SetPointError(aa, e4400er.at(i), LitEnergiesErr.at(j));
+      }
+      aa++;
+    }
+    centroidsl[i].SetMarkerStyle(20);
+    centroidsl[i].GetXaxis()->SetLimits(200.0,10000.0); 
+    centroidsl[i].GetHistogram()->SetMinimum(200.0);
+    centroidsl[i].GetHistogram()->SetMaximum(10000.0);
+    centroidsl[i].GetXaxis()->SetTitle("Centroid (keV)");
+    centroidsl[i].GetXaxis()->CenterTitle();
+    centroidsl[i].GetYaxis()->SetTitle("Literature Energy (keV)");
+    centroidsl[i].GetYaxis()->CenterTitle();
+    centroidsl[i].SetTitle(Form("Detector_num_%d",i));
+   
+    TF1 *tglneafit = new TF1("tglneafit","pol1",300,9000); //linear fit
+    tglneafit->SetParameter(0,10.0886);
+    tglneafit->SetParameter(1,1.00144);
+    centroidsl[i].Fit(tglneafit,"MQR");
+    tglneafit->SetParameter(10.0876,1.00194);
+    centroidsl[i].Fit(tglneafit,"MQR");
+    tglneafit->SetLineColor(kRed);
+    centroidsl[i].Draw("AP");
+    gPad->Modified();
+    gPad->Update();
+
+    TPaveText *st = (TPaveText*)centroidsl[i].FindObject("stats");
+    /*/Double_t hh1 = st->GetX1NDC();
+    //Double_t hh2 = st->GetX2NDC();
+    //TPaveStats *st = (TPaveStats*)centroidsl[i].GetListOfFunctions()->FindObject("stats");
+    if(st == 0){
+    //cout << st->GetX1NDC << " " << st->GetY1NDC << " " << st->GetX2NDC << " " << st->GetY2NDC << endl;
+    }
+    st->SetX1NDC(250.0);
+    st->SetX2NDC(3675.0);
+    st->SetY1NDC(4750.0);
+    st->SetY2NDC(7500.0);
+    //cout << "after TPave**" << endl;
+    //cout << pt->GetX1NDC() << " " <<  pt->GetY1NDC() << " " << pt->GetX2NDC() << " " <<  pt->GetY2NDC() << endl;*/
+
+    TF1 *tqdratfit = new TF1("tqdratfit","pol2",300,9000); //quadratic fit
+    tqdratfit->SetParameters(22,0.823,0.000003224);
+    tqdratfit->SetLineColor(kBlue);
+    centroidsq[i].Fit(tqdratfit,"MRQ");
+    centroidsq[i].Draw("*");
+
+    quadcentfitp0.push_back(tqdratfit->GetParameter(0));
+    quadcentfitp1.push_back(tqdratfit->GetParameter(1));
+    quadcentfitp2.push_back(tqdratfit->GetParameter(2));
+    quadcentfitp0err.push_back(tqdratfit->GetParError(0));
+    quadcentfitp1err.push_back(tqdratfit->GetParError(1));
+    quadcentfitp2err.push_back(tqdratfit->GetParError(2));
+  }  
+  //write p2 values to file to be used for calibrations
+  for(Int_t i = 0; i < quadcentfitp2.size(); i++){
+    if(i == 0){
+      quadcentfitp2[i] = 0.00000;
+    }
+    if(i == 77){
+      quadcentfitp2[i] = 0.00000;
+    }
+    if(i == 87){
+      quadcentfitp2[i] = 0.00000;
+    }
+    output_file2 << i << "\t" << quadcentfitp2[i]  << endl;  //write p2 values to file
+  }
+  c10000->cd();
+  c10000->cd();
+  c10000->cd();
+
+
+  //Lit Energy vs channel number ******************************************************************************************************
+  /*for(Int_t i = 0; i < centroid_511channel.size(); i++){
+    cout << i << ", 511 = " << centroid_511channel[i] << ", 511error = " << centroid_511channelerr[i] << ", 1274 = " << centroid_1274channel[i] << ", 1274error = " << centroid_1274channelerr[i] << ", 898 = " << centroid_898channel[i] << ", 888error = " << centroid_898channelerr[i] << ", 1836 = " << centroid_1836channel[i] << ", 1836error = " <<  centroid_1836channelerr[i] << ", 3900 = " << centroid_3900channel[i] << ", 3900error = " << centroid_3900channelerr[i] << ", 4400 = " << centroid_4400channel[i] << ", 4400error = " << centroid_4400channelerr[i] << endl;
+  }*/
+
+  for(Int_t i = 0; i < centroid_1836channel.size(); i++){
+    dd = 0;
+    calibcentroidchannel[i]->cd();
+    for(Int_t j = 0; j < LitEnergies.size(); j++){
+      if(j == 0){
+	centroidschannellin[i].SetPoint(dd, centroid_511channel.at(i), LitEnergies.at(j));
+	centroidschannellin[i].SetPointError(dd,centroid_511channelerr.at(i), LitEnergiesErr.at(j));
+	centroidschannelquad[i].SetPoint(dd, centroid_511channel.at(i), LitEnergies.at(j));
+	centroidschannelquad[i].SetPointError(dd,centroid_511channelerr.at(i), LitEnergiesErr.at(j));
+
+	channellinck[i].SetPoint();
+	channelquadck[i];
+      }
+      if(j == 1){
+	centroidschannellin[i].SetPoint(dd, centroid_1274channel.at(i), LitEnergies.at(j));
+	centroidschannellin[i].SetPointError(dd,centroid_1274channelerr.at(i), LitEnergiesErr.at(j));
+	centroidschannelquad[i].SetPoint(dd, centroid_1274channel.at(i), LitEnergies.at(j));
+	centroidschannelquad[i].SetPointError(dd,centroid_1274channelerr.at(i), LitEnergiesErr.at(j));
+      }
+      if(j == 2){
+	centroidschannellin[i].SetPoint(dd, centroid_898channel.at(i), LitEnergies.at(j));
+	centroidschannellin[i].SetPointError(dd,centroid_898channelerr.at(i), LitEnergiesErr.at(j));
+	centroidschannelquad[i].SetPoint(dd, centroid_898channel.at(i), LitEnergies.at(j));
+	centroidschannelquad[i].SetPointError(dd,centroid_898channelerr.at(i), LitEnergiesErr.at(j));
+      }
+      if(j == 3){
+	centroidschannellin[i].SetPoint(dd, centroid_1836channel.at(i), LitEnergies.at(j));
+	centroidschannellin[i].SetPointError(dd,centroid_1836channelerr.at(i), LitEnergiesErr.at(j));
+	centroidschannelquad[i].SetPoint(dd, centroid_1836channel.at(i), LitEnergies.at(j));
+	centroidschannelquad[i].SetPointError(dd,centroid_1836channelerr.at(i), LitEnergiesErr.at(j));
+      }
+      /*if(j == 4){
+	centroidschannellin[i].SetPoint(dd, centroid_3900channel.at(i), LitEnergies.at(j));
+	centroidschannellin[i].SetPointError(dd,centroid_3900channelerr.at(i), LitEnergiesErr.at(j));
+	centroidschannelquad[i].SetPoint(dd, centroid_3900channel.at(i), LitEnergies.at(j));
+	centroidschannelquad[i].SetPointError(dd,centroid_3900channelerr.at(i), LitEnergiesErr.at(j));
+	}*/
+      if(j == 5){
+	centroidschannellin[i].SetPoint(dd, centroid_4400channel.at(i), LitEnergies.at(j));
+	centroidschannellin[i].SetPointError(dd,centroid_4400channelerr.at(i), LitEnergiesErr.at(j));
+	centroidschannelquad[i].SetPoint(dd, centroid_4400channel.at(i), LitEnergies.at(j));
+	centroidschannelquad[i].SetPointError(dd,centroid_4400channelerr.at(i), LitEnergiesErr.at(j));
+      }
+      dd++;
+    }
+    centroidschannellin[i].SetMarkerStyle(20);
+    centroidschannellin[i].GetXaxis()->SetLimits(200.0,19000.0); 
+    centroidschannellin[i].GetHistogram()->SetMinimum(200.0);
+    centroidschannellin[i].GetHistogram()->SetMaximum(5200.0);
+    centroidschannellin[i].GetXaxis()->SetTitle("Channel Number");
+    centroidschannellin[i].GetXaxis()->CenterTitle();
+    centroidschannellin[i].GetYaxis()->SetTitle("Literature Energy (keV)");
+    centroidschannellin[i].GetYaxis()->CenterTitle();
+    centroidschannellin[i].SetTitle(Form("Detectornumber_%d",i));
+
+    TF1 *tglneafit = new TF1("tglneafit","pol1",1500,18000); //linear fit
+    tglneafit->SetParameter(0,5.56835);
+    tglneafit->SetParameter(1,0.274934);
+    centroidschannellin[i].Fit(tglneafit,"MQR");
+    tglneafit->SetParameter(tglneafit->GetParameter(0),tglneafit->GetParameter(1));
+    centroidschannellin[i].Fit(tglneafit,"MQR");
+    centroidschannellin[i].Fit(tglneafit,"MQR");
+    centroidschannellin[i].Fit(tglneafit,"MQR");
+    tglneafit->SetLineColor(kRed);
+    centroidschannellin[i].Draw("AP");
+    gPad->Modified();
+    gPad->Update();
+
+    TPaveText *st = (TPaveText*)centroidschannellin[i].FindObject("stats"); 
+    TF1 *tqdratfit = new TF1("tqdratfit","pol2",1500,18000); //quadratic fit
+    tqdratfit->SetParameters(15.67,0.2754,3.595e-7);
+    tqdratfit->SetLineColor(kBlue);
+    centroidschannelquad[i].Fit(tqdratfit,"MRQ");
+    centroidschannelquad[i].Fit(tqdratfit,"MRQ");
+    centroidschannelquad[i].Fit(tqdratfit,"MRQ");
+    centroidschannelquad[i].Draw("*");
+
+    linchannelfitp0.push_back(tglneafit->GetParameter(0));
+    linchannelfitp0err.push_back(tglneafit->GetParError(0));
+    linchannelfitp1.push_back(tglneafit->GetParameter(1));
+    linchannelfitp1err.push_back(tglneafit->GetParError(1));
+
+    quadchannelfitp0.push_back(tqdratfit->GetParameter(0));
+    quadchannelfitp1.push_back(tqdratfit->GetParameter(1));
+    quadchannelfitp2.push_back(tqdratfit->GetParameter(2));
+    quadchannelfitp0err.push_back(tqdratfit->GetParError(0));
+    quadchannelfitp1err.push_back(tqdratfit->GetParError(1));
+    quadchannelfitp2err.push_back(tqdratfit->GetParError(2));
+  }
+  //write p2 values to file to be used for calibrations
+  for(Int_t i = 0; i < quadchannelfitp2.size(); i++){
+    if(i == 0){
+      quadchannelfitp0[i] = 0.00000;
+      quadchannelfitp1[i] = 0.00000;
+      quadchannelfitp2[i] = 0.00000;
+    }
+    if(i == 77){
+      quadchannelfitp0[i] = 0.00000;
+      quadchannelfitp1[i] = 0.00000;
+      quadchannelfitp2[i] = 0.00000;
+    }
+    if(i == 87){
+      quadchannelfitp0[i] = 0.00000;
+      quadchannelfitp1[i] = 0.00000;
+      quadchannelfitp2[i] = 0.00000;
+    }
+    //output_file2b << i << "\t" << quadchannelfitp2[i]  << endl;  //write p2 values to file
+    output_file2b << i << "\t" << quadchannelfitp0[i] << "  " << quadchannelfitp1[i] << "  " << quadchannelfitp2[i]  << endl;  //write p2 values to file
+  }
+  
+  //comparing quadratic fit to calib_ideal
+  TF1 *quadraticfitcheck,*calibideal;
+  for(Int_t i = 0; i < quadchannelfitp0.size(); i++){
+    calibchannelhighE[i]->cd(); 
+    calibideal = new TF1("calibideal","pol2", 500, 33000);
+    calibideal->SetParameters(slowoffset[i],slowslope[i],slowquad[i]);
+    //calibideal->SetParameters(fastoffset[i],fastslope[i]);
+    quadraticfitcheck = new TF1("quadraticfitcheck","pol2", 500, 33000);
+    quadraticfitcheck->SetParameters(quadchannelfitp0[i],quadchannelfitp1[i],quadchannelfitp2[i]);
+    calibideal->SetTitle(Form("Detectornumber_%d",i));
+    calibideal->SetLineColor(kRed);
+    quadraticfitcheck->SetLineColor(kBlue);
+    calibideal->SetLineWidth(2);
+    quadraticfitcheck->SetLineWidth(2);
+    calibideal->Draw();
+    quadraticfitcheck->Draw("same");
+    //quadraticfitcheck->Draw();
+    //calibideal->Draw("same");
+    /*if(i >= 0 && i <= 5){
+      cout << "calib_ideal = " << detectornum[i] << " " << slowoffset[i] << " " << slowslope[i] << " " << slowquad[i] << endl;
+      }*/
+  }
+
+  //fit detectors linear and quadratic together
+  c22->cd();
+  for(int i = 0; i < centroid_3900.size(); i++){ 
+    cc = 0;
+    if(i != 0){
+      if(i != 77){
+    	if(i != 87){
+	  for(int j = 0; j < LitEnergies.size(); j++){
+	    if(j == 0){
+	      CentroidCalibration1->SetPoint(cc, e511.at(i), LitEnergies.at(j));
+	      //CentroidCalibration1->SetPointError(cc, e511er.at(i), LitEnergiesErr.at(j));
+	      CentroidCalibration2->SetPoint(cc, e511.at(i), LitEnergies.at(j));
+	      //CentroidCalibration2->SetPointError(cc, e511er.at(i), LitEnergiesErr.at(j));
+	    }
+	    else if(j == 1){
+	      CentroidCalibration1->SetPoint(cc, e1274.at(i), LitEnergies.at(j));
+	      //CentroidCalibration1->SetPointError(cc, e1274er.at(i), LitEnergiesErr.at(j));
+	      CentroidCalibration2->SetPoint(cc, e1274.at(i), LitEnergies.at(j));
+	      //CentroidCalibration2->SetPointError(cc, e1274er.at(i), LitEnergiesErr.at(j));
+	    }
+	    else if(j == 2){
+	      CentroidCalibration1->SetPoint(cc, e898.at(i), LitEnergies.at(j));
+	      //CentroidCalibration1->SetPointError(cc, e898er.at(i), LitEnergiesErr.at(j));
+	      CentroidCalibration2->SetPoint(cc, e898.at(i), LitEnergies.at(j));
+	      //CentroidCalibration2->SetPointError(cc, e898er.at(i), LitEnergiesErr.at(j));
+	    }
+	    else if(j == 3){
+	      CentroidCalibration1->SetPoint(cc, e1836.at(i), LitEnergies.at(j));
+	      //CentroidCalibration1->SetPointError(cc, e1836er.at(i), LitEnergiesErr.at(j));
+	      CentroidCalibration2->SetPoint(cc, e1836.at(i), LitEnergies.at(j));
+	      //CentroidCalibration2->SetPointError(cc, e1836er.at(i), LitEnergiesErr.at(j));
+	    }
+	    else if(j == 4){
+	      CentroidCalibration1->SetPoint(cc, e3900.at(i), LitEnergies.at(j));
+	      //CentroidCalibration1->SetPointError(cc, e3900er.at(i), LitEnergiesErr.at(j));
+	      CentroidCalibration2->SetPoint(cc, e3900.at(i), LitEnergies.at(j));
+	      //CentroidCalibration2->SetPointError(cc, e3900er.at(i), LitEnergiesErr.at(j));
+	    }
+	    else if(j == 5){
+	      CentroidCalibration1->SetPoint(cc, e4400.at(i), LitEnergies.at(j));
+	      //CentroidCalibration1->SetPointError(cc, e4400er.at(i), LitEnergiesErr.at(j));
+	      CentroidCalibration2->SetPoint(cc, e4400.at(i), LitEnergies.at(j));
+	      //CentroidCalibration2->SetPointError(cc, e4400er.at(i), LitEnergiesErr.at(j));
+	    }
+	    cc++;
+	  }
+	}
+      }
+    }
+  }
+  //gPad->Modified();
+  //CentroidCalibration1->SetMarkerStyle(20);
+  CentroidCalibration1->GetXaxis()->SetLimits(200.0,10000.0); 
+  CentroidCalibration1->GetHistogram()->SetMinimum(200.0);
+  CentroidCalibration1->GetHistogram()->SetMaximum(10000.0);
+  CentroidCalibration1->GetXaxis()->SetTitle("Centroid (keV)");
+  CentroidCalibration1->GetXaxis()->CenterTitle();
+  CentroidCalibration1->GetYaxis()->SetTitle("Literature Energy values (keV)");
+  CentroidCalibration1->GetYaxis()->CenterTitle();
+  TF1 *tglneafullfit = new TF1("tglneafullfit","pol1",300,9000); //linear fit
+  tglneafullfit->SetLineColor(kRed);
+  tglneafullfit->SetParameter(0,10.0886);
+  tglneafullfit->SetParameter(1,1.00144);
+  CentroidCalibration1->Fit(tglneafullfit,"MQR");
+  CentroidCalibration1->Draw("AP*"); //
+  c22->Update();
+  TPaveText *fitstats = (TPaveText*)CentroidCalibration1->FindObject("stats");
+  TF1 *tqdratfullfit = new TF1("tqdratfullfit","pol2",300,9000); //quadratic fit
+  tqdratfullfit->SetLineColor(kBlue);
+  CentroidCalibration2->Fit(tqdratfullfit,"MQR");
+  CentroidCalibration2->Draw("");
+  gPad->Modified();
+
+  c10000->cd();
+
+  //fit detectors together
+  c20->cd();
+  for(int i = 0; i < centroid_511.size(); i++){ 
+    if(i != 0){
+      if(i != 77){
+	if(i != 87){
+	  for(int j = 0; j < LitEnergies.size(); j++){
+	    if(j == 0){
+	      TotalCalibration->SetPoint(k, centroid_511.at(i), LitEnergies.at(j));
+	      //cout << " number of loops " << k << ", centroid = " << centroid_511[i] << endl;
+	    }
+	    else if(j == 1){
+	      TotalCalibration->SetPoint(k, centroid_1274.at(i), LitEnergies.at(j));
+	    }
+	    else if(j == 2){
+	      TotalCalibration->SetPoint(k, centroid_898.at(i), LitEnergies.at(j));
+	    }
+	    else if(j == 3){
+	      TotalCalibration->SetPoint(k, centroid_1836.at(i), LitEnergies.at(j));
+	    }
+	    else if(j == 4){
+	      TotalCalibration->SetPoint(k, centroid_3900.at(i), LitEnergies.at(j));
+	    }
+	    else if(j == 5){
+	      TotalCalibration->SetPoint(k, centroid_4400.at(i), LitEnergies.at(j));
+	    }
+	    k = k + 1;
+	  }
+	}
+      }
+    }
+  }
+  gPad->Modified();
+  TotalCalibration->SetMarkerStyle(20);
+  TotalCalibration->Draw("AP");
+  TotalCalibration->GetXaxis()->SetTitle("Channel Number");
+  TotalCalibration->GetXaxis()->CenterTitle();
+  TotalCalibration->GetYaxis()->SetTitle("Literature Energy values (keV)");
+  TotalCalibration->GetYaxis()->CenterTitle();
+  //fit TGraph linear
+  TF1 *tgraphlinfit = new TF1("tgraphlinfit",linearbkgnd, 40,450,2); //linear fit
+  TotalCalibration->Fit(tgraphlinfit,"MRQ");
+  gPad->Update();
+
+  c21->cd();
+  for(int i = 0; i < centroid_511.size(); i++){ 
+    if(i != 0){
+      if(i != 77){
+	if(i != 87){
+	  for(int j = 0; j < LitEnergies.size(); j++){
+	    if(j == 0){
+	      TotalCalibrationclone->SetPoint(l, centroid_511.at(i), LitEnergies.at(j));
+	    }
+	    else if(j == 1){
+	      TotalCalibrationclone->SetPoint(l, centroid_1274.at(i), LitEnergies.at(j));
+	    }
+	    else if(j == 2){
+	      TotalCalibrationclone->SetPoint(l, centroid_898.at(i), LitEnergies.at(j));
+	    }
+	    else if(j == 3){
+	      TotalCalibrationclone->SetPoint(l, centroid_1836.at(i), LitEnergies.at(j));
+	    }
+	    else if(j == 4){
+	      TotalCalibrationclone->SetPoint(l, centroid_3900.at(i), LitEnergies.at(j));
+	    }
+	    else if(j == 5){
+	      TotalCalibrationclone->SetPoint(l, centroid_4400.at(i), LitEnergies.at(j));
+	    }
+	    l = l + 1;
+	  }
+	}
+      }
+    }
+  }
+  gPad->Modified();
+  TotalCalibrationclone->SetMarkerStyle(20);
+  TotalCalibrationclone->Draw("AP");
+  TotalCalibrationclone->GetXaxis()->SetTitle("Channel Number");
+  TotalCalibrationclone->GetXaxis()->CenterTitle();
+  TotalCalibrationclone->GetYaxis()->SetTitle("Literature Energy values (keV)");
+  TotalCalibrationclone->GetYaxis()->CenterTitle();
+  //fit TGraph quadratic
+  TF1 * tgraphqfit = new TF1("tgraphqfit", quadraticbkgnd, 40,450,3); //quad fit
+  TotalCalibrationclone->Fit(tgraphqfit,"MRQ");
+  gPad->Update();
+
+
+  //*******************Multi-Step Cascade
+  TH3D *Cd114,*Cd113,*Cd112,*Pb208hist;
+  vector<TH3D*> Cd114_raw,Cd113_raw,Cd112_raw,Pb208_raw, Cd114_clean, Cd113_clean,Cd112_clean;
+  TH3D *hEn_Ecl_MPb,*hEn_Ecl_M2Pb,*hEn_Ecl_M3Pb,*hEn_Ecl_M420Pb;
+  TH2D *hEcl_En_Pb,*hEcl_En_Pb2,*hEcl_En_Pb3,*hEcl_En_Pb420;
+  vector<TH2D*> Pb208_Ecl_En;
+  
+  //the scaling factors were obtained from running the Lansce_Analysis code: to get the factors needed to scale say 112 and 113 to 114, we run the code with 114 as the
+  //primary nucleus and 112 and 113 as the secondary nucleus, and so on....
+  Double_t scaling112to114 = 0.00387824, scaling113to114 = 0.04626830;
+  Double_t scaling112to113 = 0.00163511, scaling114to113 = 0.00303974; 
+  Double_t scaling113to112 = 0.05614870, scaling114to112 = 0.00511536;
+
+  //read in Pb scaling arrays 
+  //vector for scaling Pb to 114
+  vector<Double_t> binnum114,binnum113,binnum112,scalefactor114,scalefactor113,scalefactor112;
+  string line,line2,line3; 
+  ifstream text114array("/home/kta38/lansce/Analysis/bigg/pbdiceinput_Cd114_2020.txt"); //run Cd112 as primary and save pb scaling data
+  if(text114array.is_open()){
+    int linecount = 0;
+    while(getline(text114array,line)){
+      if(strcmp(line.c_str(),"#END")!=0){
+	linecount++;
+	if(linecount > 0){
+	  //each line has 2 numbers separated by a space
+	  stringstream iss(line);
+	  string temp_binnumb;
+ 	  string temp_scalefac;
+ 	  iss >> temp_binnumb;
+ 	  iss >> temp_scalefac;
+	  binnum114.push_back(atof(temp_binnumb.c_str()));
+	  scalefactor114.push_back(atof(temp_scalefac.c_str()));
+	}
+      }     
+    }
+  }
+  //vector for scaling Pb to 113
+  ifstream text113array("/home/kta38/lansce/Analysis/bigg/pbdiceinput_Cd113_2020.txt"); //run Cd113 as primary and save pb scaling data
+  if(text113array.is_open()){
+    int linecount = 0;
+    while(getline(text113array,line2)){
+      if(strcmp(line2.c_str(),"#END")!=0){
+	linecount++;
+	if(linecount > 0){
+	  //each line has 2 numbers separated by a space
+	  stringstream iss(line2);
+	  string temp_binnumb;
+ 	  string temp_scalefac;
+ 	  iss >> temp_binnumb;
+ 	  iss >> temp_scalefac;
+	  binnum113.push_back(atof(temp_binnumb.c_str()));
+	  scalefactor113.push_back(atof(temp_scalefac.c_str()));
+	}
+      }     
+    }
+  }
+  //vector for scaling Pb to 112
+  ifstream text112array("/home/kta38/lansce/Analysis/bigg/pbdiceinput_Cd112_2020.txt"); //run Cd112 as primary and save pb scaling data
+  if(text112array.is_open()){
+    int linecount = 0;
+    while(getline(text112array,line3)){
+      if(strcmp(line3.c_str(),"#END")!=0){
+	linecount++;
+	if(linecount > 0){
+	  //each line has 2 numbers separated by a space
+	  stringstream iss(line3);
+	  string temp_binnumb;
+ 	  string temp_scalefac;
+ 	  iss >> temp_binnumb;
+ 	  iss >> temp_scalefac;
+	  binnum112.push_back(atof(temp_binnumb.c_str()));
+	  scalefactor112.push_back(atof(temp_scalefac.c_str()));
+	}
+      }     
+    }
+  }
+
+  //raw Cd histograms
+  for(Int_t i = 0; i < 10; i++){
+    Cd114 = (TH3D*)f4->Get(Form("En_Ecl_Mcl_esum%d",i));
+    Cd114_raw.push_back(Cd114);
+  }
+  for(Int_t i = 0; i < 10; i++){
+    Cd113 = (TH3D*)f5->Get(Form("En_Ecl_Mcl_esum%d",i));
+    Cd113_raw.push_back(Cd113);
+  }
+  for(Int_t i = 0; i < 10; i++){
+    Cd112 = (TH3D*)f6->Get(Form("En_Ecl_Mcl_esum%d",i));
+    Cd112_raw.push_back(Cd112);
+  }
+  //raw Pb 208 histograms
+  for(Int_t i = 0; i < 10; i++){
+    Pb208hist = (TH3D*)f9->Get(Form("En_Ecl_Mcl_esum%d",i));
+    //Pb208hist->SetName(Form("Pb208_En_Ecl_Mcl_esum%d",i));
+    Pb208_raw.push_back(Pb208hist);
+  }
+   
+  //subtracting individual isotopes from "primary" 
+  //cleaning 114
+  for(Int_t i = 0; i < 10; i++){
+    Cd114 = (TH3D*)f4->Get(Form("En_Ecl_Mcl_esum%d",i));
+    Cd113 = (TH3D*)f5->Get(Form("En_Ecl_Mcl_esum%d",i)); 
+    Cd112 = (TH3D*)f6->Get(Form("En_Ecl_Mcl_esum%d",i));
+    Cd114->Add(Cd113, -scaling113to114);
+    Cd114->Add(Cd112, -scaling112to114);
+    Cd114_clean.push_back(Cd114);
+  }
+  //cleaning 113
+  for(Int_t i = 0; i < 10; i++){
+    Cd114 = (TH3D*)f4->Get(Form("En_Ecl_Mcl_esum%d",i));
+    Cd113 = (TH3D*)f5->Get(Form("En_Ecl_Mcl_esum%d",i)); 
+    Cd112 = (TH3D*)f6->Get(Form("En_Ecl_Mcl_esum%d",i));
+    Cd113->Add(Cd114, -scaling114to113);
+    Cd113->Add(Cd112, -scaling112to113);
+    Cd113_clean.push_back(Cd113);
+  }
+  //cleaning 112
+  for(Int_t i = 0; i < 10; i++){
+    Cd114 = (TH3D*)f4->Get(Form("En_Ecl_Mcl_esum%d",i));
+    Cd113 = (TH3D*)f5->Get(Form("En_Ecl_Mcl_esum%d",i)); 
+    Cd112 = (TH3D*)f6->Get(Form("En_Ecl_Mcl_esum%d",i));
+    Cd112->Add(Cd114, -scaling114to112);
+    Cd112->Add(Cd113, -scaling113to112);
+    Cd112_clean.push_back(Cd112);
+  }
+
+  //cout << "Number of clean Cd histograms = " << Cd114_clean.size() << ", " << Cd113_clean.size() << ", " << Cd112_clean.size() << ", Number of Pb 3D histograms = " << Pb208_raw.size() << ", Number of bins to be scaled = " << scalefactor114.size() << endl;
+
+  //get the esum-gated 3D histograms for Cd114 target, place multiplicity cuts and project into 2D histograms 
+  for(Int_t i = 0; i < Cd114_clean.size(); i++){
+    hEn_Ecl_M = (TH3D*)Cd114_clean[i];
+    hEn_Ecl_M2 = (TH3D*)hEn_Ecl_M->Clone("Cd114_hEn_Ecl_M2");
+    hEn_Ecl_M3 = (TH3D*)hEn_Ecl_M->Clone("Cd114_hEn_Ecl_M3");
+    hEn_Ecl_M420 = (TH3D*)hEn_Ecl_M->Clone("Cd114_hEn_Ecl_M420");
+    
+    hEn_Ecl_MPb = (TH3D*)Pb208_raw[i];
+    hEn_Ecl_M2Pb = (TH3D*)hEn_Ecl_MPb->Clone("Pb208_hEn_Ecl_M2"); 
+    hEn_Ecl_M3Pb = (TH3D*)hEn_Ecl_MPb->Clone("Pb208_hEn_Ecl_M3");
+    hEn_Ecl_M420Pb = (TH3D*)hEn_Ecl_MPb->Clone("Pb208_hEn_Ecl_M420");
+
+    //cout << "Before multiplicity cut, Number of Xbins Cd = " << hEn_Ecl_M->GetNbinsX() << ", Ybins = " << hEn_Ecl_M->GetNbinsY() << ", Zbins = " << hEn_Ecl_M->GetNbinsZ() << ", Number of Xbins of Pb208 = " << hEn_Ecl_MPb->GetNbinsX() << ", Ybins = " << hEn_Ecl_MPb->GetNbinsY() << ", Zbins = " << hEn_Ecl_MPb->GetNbinsZ() << endl;
+    
+    Int_t mlt2bin = hEn_Ecl_M->GetZaxis()->FindBin(2);
+    Int_t mlt3bin = hEn_Ecl_M->GetZaxis()->FindBin(3);
+    Int_t mlt4bin = hEn_Ecl_M->GetZaxis()->FindBin(4);
+    Int_t mlt20bin = hEn_Ecl_M->GetZaxis()->FindBin(20);
+    
+    hEcl_En = (TH2D*)hEn_Ecl_M->Project3D(Form("yx%d_%d",i,120));  //all multiplicities
+    hEcl_En_Pb = (TH2D*)hEn_Ecl_MPb->Project3D(Form("yx%d_%d",i,120));   
+
+    hEn_Ecl_M2->GetZaxis()->SetRange(mlt2bin,mlt2bin);             //multiplicity 2
+    hEcl_En2 = (TH2D*)hEn_Ecl_M2->Project3D(Form("yx%d_%d",i,2));
+    hEn_Ecl_M2Pb->GetZaxis()->SetRange(mlt2bin,mlt2bin);
+    hEcl_En_Pb2 = (TH2D*)hEn_Ecl_M2Pb->Project3D(Form("yx%d_%d",i,2));
+
+    hEn_Ecl_M3->GetZaxis()->SetRange(mlt3bin,mlt3bin);              //multiplicity 3
+    hEcl_En3 = (TH2D*)hEn_Ecl_M3->Project3D(Form("yx%d_%d",i,3));
+    hEn_Ecl_M3Pb->GetZaxis()->SetRange(mlt3bin,mlt3bin);
+    hEcl_En_Pb3 = (TH2D*)hEn_Ecl_M3Pb->Project3D(Form("yx%d_%d",i,3));
+
+    hEn_Ecl_M420->GetZaxis()->SetRange(mlt4bin,mlt20bin);             //multiplicities 4 to 20
+    hEcl_En420 = (TH2D*)hEn_Ecl_M420->Project3D(Form("yx%d_%d",i,420));
+    hEn_Ecl_M420Pb->GetZaxis()->SetRange(mlt4bin,mlt20bin);
+    hEcl_En_Pb420 = (TH2D*)hEn_Ecl_M420Pb->Project3D(Form("yx%d_%d",i,420));
+
+    //cout << "After multiplicity cut, Number of Xbins Cd = " << hEcl_En2->GetNbinsX() << ", Ybins = " << hEcl_En2->GetNbinsY() << ", Number of Xbins of Pb208 = " << hEcl_En_Pb2->GetNbinsX() << ", Ybins = " << hEcl_En_Pb2->GetNbinsY() << endl;
+    
+    for(Int_t j = 0; j <= scalefactor114.size(); j++){
+      if(j <= 428){
+	hEcl_En_Pb->SetBinContent(j,0*hEcl_En_Pb->GetBinContent(j));
+	hEcl_En_Pb2->SetBinContent(j,0*hEcl_En_Pb2->GetBinContent(j));
+	hEcl_En_Pb3->SetBinContent(j,0*hEcl_En_Pb3->GetBinContent(j));
+	hEcl_En_Pb420->SetBinContent(j,0*hEcl_En_Pb->GetBinContent(j));
+	}
+      if(j > 428){
+	hEcl_En_Pb->SetBinContent(j,scalefactor114[j]*hEcl_En_Pb->GetBinContent(j));
+	hEcl_En_Pb2->SetBinContent(j,scalefactor114[j]*hEcl_En_Pb2->GetBinContent(j));
+	hEcl_En_Pb3->SetBinContent(j,scalefactor114[j]*hEcl_En_Pb3->GetBinContent(j));
+	hEcl_En_Pb420->SetBinContent(j,scalefactor114[j]*hEcl_En_Pb->GetBinContent(j));
+      }
+    }
+    hEcl_En->Add(hEcl_En_Pb,-1);                         //all mult
+    Cd114_En_Ecl_Mcl.push_back(hEn_Ecl_M);
+    Cd114_Ecl_En.push_back(hEcl_En);
+    Pb208_Ecl_En.push_back(hEcl_En_Pb);
+
+    hEcl_En2->Add(hEcl_En_Pb2,-1);                      //mult 2
+    Cd114_En_Ecl_Mult2.push_back(hEn_Ecl_M2);
+    Cd114_Ecl_En2.push_back(hEcl_En2);
+
+    hEcl_En3->Add(hEcl_En_Pb3,-1);                      //mult 3
+    Cd114_En_Ecl_Mult3.push_back(hEn_Ecl_M3);
+    Cd114_Ecl_En3.push_back(hEcl_En3);
+      
+    hEcl_En420->Add(hEcl_En_Pb420,-1);                  //mult 4 to 20
+    Cd114_En_Ecl_Mult420.push_back(hEn_Ecl_M420);
+    Cd114_Ecl_En420.push_back(hEcl_En420);
+  }  
+  /*hEcl_En->Reset();
+    hEcl_En_Pb->Reset();
+    hEcl_En2->Reset();
+    hEcl_En_Pb2->Reset();
+    hEcl_En3->Reset();
+    hEcl_En_Pb3->Reset(); 
+    hEcl_En420->Reset();
+    hEcl_En_Pb420->Reset();*/
+
+  //get the esum-gated 3D histograms for Cd113 target, place multiplicity cuts and project into 2D histograms   
+  for(Int_t i = 0; i < Cd113_clean.size(); i++){
+    hEn_Ecl_M = (TH3D*)Cd113_clean[i];   
+    hEn_Ecl_M2 = (TH3D*)hEn_Ecl_M->Clone("Cd113_hEn_Ecl_M2");
+    hEn_Ecl_M3 = (TH3D*)hEn_Ecl_M->Clone("Cd113_hEn_Ecl_M3");
+    hEn_Ecl_M420 = (TH3D*)hEn_Ecl_M->Clone("Cd113_hEn_Ecl_M420");
+      
+    hEn_Ecl_MPb = (TH3D*)Pb208_raw[i];
+    hEn_Ecl_M2Pb = (TH3D*)hEn_Ecl_MPb->Clone("Pb208_hEn_Ecl_M2"); 
+    hEn_Ecl_M3Pb = (TH3D*)hEn_Ecl_MPb->Clone("Pb208_hEn_Ecl_M3");
+    hEn_Ecl_M420Pb = (TH3D*)hEn_Ecl_MPb->Clone("Pb208_hEn_Ecl_M420");
+
+    Int_t mlt2bin = hEn_Ecl_M->GetZaxis()->FindBin(2);
+    Int_t mlt3bin = hEn_Ecl_M->GetZaxis()->FindBin(3);
+    Int_t mlt4bin = hEn_Ecl_M->GetZaxis()->FindBin(4);
+    Int_t mlt20bin = hEn_Ecl_M->GetZaxis()->FindBin(20);
+
+    hEcl_En = (TH2D*)hEn_Ecl_M->Project3D(Form("yx%d_%d",i,120));  //all multiplicities
+    hEcl_En_Pb = (TH2D*)hEn_Ecl_MPb->Project3D(Form("yx%d_%d",i,120));   
+      
+    hEn_Ecl_M2->GetZaxis()->SetRange(mlt2bin,mlt2bin);             //multiplicity 2
+    hEcl_En2 = (TH2D*)hEn_Ecl_M2->Project3D(Form("yx%d_%d",i,2));
+    hEn_Ecl_M2Pb->GetZaxis()->SetRange(mlt2bin,mlt2bin);
+    hEcl_En_Pb2 = (TH2D*)hEn_Ecl_M2Pb->Project3D(Form("yx%d_%d",i,2));
+      
+    hEn_Ecl_M3->GetZaxis()->SetRange(mlt3bin,mlt3bin);              //multiplicity 3
+    hEcl_En3 = (TH2D*)hEn_Ecl_M3->Project3D(Form("yx%d_%d",i,3));
+    hEn_Ecl_M3Pb->GetZaxis()->SetRange(mlt3bin,mlt3bin);
+    hEcl_En_Pb3 = (TH2D*)hEn_Ecl_M3Pb->Project3D(Form("yx%d_%d",i,3));
+      
+    hEn_Ecl_M420->GetZaxis()->SetRange(mlt4bin,mlt20bin);             //multiplicities 4 to 20
+    hEcl_En420 = (TH2D*)hEn_Ecl_M420->Project3D(Form("yx%d_%d",i,420));
+    hEn_Ecl_M420Pb->GetZaxis()->SetRange(mlt4bin,mlt20bin);
+    hEcl_En_Pb420 = (TH2D*)hEn_Ecl_M420Pb->Project3D(Form("yx%d_%d",i,420));
+
+    for(Int_t j = 0; j <= scalefactor113.size(); j++){
+      if(j <= 428){
+	hEcl_En_Pb->SetBinContent(j,0*hEcl_En_Pb->GetBinContent(j));
+	hEcl_En_Pb2->SetBinContent(j,0*hEcl_En_Pb2->GetBinContent(j));
+	hEcl_En_Pb3->SetBinContent(j,0*hEcl_En_Pb3->GetBinContent(j));
+	hEcl_En_Pb420->SetBinContent(j,0*hEcl_En_Pb->GetBinContent(j));
+      }
+      if(j > 428){
+	hEcl_En_Pb->SetBinContent(j,scalefactor113[j]*hEcl_En_Pb->GetBinContent(j));
+	hEcl_En_Pb2->SetBinContent(j,scalefactor113[j]*hEcl_En_Pb2->GetBinContent(j));
+	hEcl_En_Pb3->SetBinContent(j,scalefactor113[j]*hEcl_En_Pb3->GetBinContent(j));
+	hEcl_En_Pb420->SetBinContent(j,scalefactor113[j]*hEcl_En_Pb->GetBinContent(j));
+      }
+    }
+    hEcl_En->Add(hEcl_En_Pb,-1);                        //all mult
+    Cd113_En_Ecl_Mcl.push_back(hEn_Ecl_M);
+    Cd113_Ecl_En.push_back(hEcl_En);
+
+    hEcl_En2->Add(hEcl_En_Pb2,-1);                      //mult 2
+    Cd113_En_Ecl_Mult2.push_back(hEn_Ecl_M2);
+    Cd113_Ecl_En2.push_back(hEcl_En2);
+
+    hEcl_En3->Add(hEcl_En_Pb3,-1);                      //mult 3
+    Cd113_En_Ecl_Mult3.push_back(hEn_Ecl_M3);
+    Cd113_Ecl_En3.push_back(hEcl_En3);
+      
+    hEcl_En420->Add(hEcl_En_Pb420,-1);                  //mult 4 to 20
+    Cd113_En_Ecl_Mult420.push_back(hEn_Ecl_M420);
+    Cd113_Ecl_En420.push_back(hEcl_En420);
+  }
+  /*hEcl_En->Reset();
+    hEcl_En_Pb->Reset();
+    hEcl_En2->Reset();
+    hEcl_En_Pb2->Reset();
+    hEcl_En3->Reset();
+    hEcl_En_Pb3->Reset(); 
+    hEcl_En420->Reset();
+    hEcl_En_Pb420->Reset();*/
+
+  //get the esum-gated 3D histograms for Cd112 target, place multiplicity cuts and project into 2D histograms 
+  for(Int_t i = 0; i < Cd112_clean.size(); i++){
+    hEn_Ecl_M = (TH3D*)Cd112_clean[i];     
+    hEn_Ecl_M2 = (TH3D*)hEn_Ecl_M->Clone("Cd112_hEn_Ecl_M2");
+    hEn_Ecl_M3 = (TH3D*)hEn_Ecl_M->Clone("Cd112_hEn_Ecl_M3");
+    hEn_Ecl_M420 = (TH3D*)hEn_Ecl_M->Clone("Cd112_hEn_Ecl_M420");
+
+    hEn_Ecl_MPb = (TH3D*)Pb208_raw[i];
+    hEn_Ecl_M2Pb = (TH3D*)hEn_Ecl_MPb->Clone("Pb208_hEn_Ecl_M2");
+    hEn_Ecl_M3Pb = (TH3D*)hEn_Ecl_MPb->Clone("Pb208_hEn_Ecl_M3");
+    hEn_Ecl_M420Pb = (TH3D*)hEn_Ecl_MPb->Clone("Pb208_hEn_Ecl_M420");
+
+    Int_t mlt2bin = hEn_Ecl_M->GetZaxis()->FindBin(2);
+    Int_t mlt3bin = hEn_Ecl_M->GetZaxis()->FindBin(3);
+    Int_t mlt4bin = hEn_Ecl_M->GetZaxis()->FindBin(4);
+    Int_t mlt20bin = hEn_Ecl_M->GetZaxis()->FindBin(20);
+      
+    hEcl_En = (TH2D*)hEn_Ecl_M->Project3D(Form("yx%d_%d",i,120));  //all multiplicities
+    hEcl_En_Pb = (TH2D*)hEn_Ecl_MPb->Project3D(Form("yx%d_%d",i,120));   
+      
+    hEn_Ecl_M2->GetZaxis()->SetRange(mlt2bin,mlt2bin);             //multiplicity 2
+    hEcl_En2 = (TH2D*)hEn_Ecl_M2->Project3D(Form("yx%d_%d",i,2));
+    hEn_Ecl_M2Pb->GetZaxis()->SetRange(mlt2bin,mlt2bin);
+    hEcl_En_Pb2 = (TH2D*)hEn_Ecl_M2Pb->Project3D(Form("yx%d_%d",i,2));
+      
+    hEn_Ecl_M3->GetZaxis()->SetRange(mlt3bin,mlt3bin);              //multiplicity 3
+    hEcl_En3 = (TH2D*)hEn_Ecl_M3->Project3D(Form("yx%d_%d",i,3));
+    hEn_Ecl_M3Pb->GetZaxis()->SetRange(mlt3bin,mlt3bin);
+    hEcl_En_Pb3 = (TH2D*)hEn_Ecl_M3Pb->Project3D(Form("yx%d_%d",i,3));
+      
+    hEn_Ecl_M420->GetZaxis()->SetRange(mlt4bin,mlt20bin);             //multiplicities 4 to 20
+    hEcl_En420 = (TH2D*)hEn_Ecl_M420->Project3D(Form("yx%d_%d",i,420));
+    hEn_Ecl_M420Pb->GetZaxis()->SetRange(mlt4bin,mlt20bin);
+    hEcl_En_Pb420 = (TH2D*)hEn_Ecl_M420Pb->Project3D(Form("yx%d_%d",i,420));
+
+    for(Int_t j = 0; j <= scalefactor112.size(); j++){
+      if(j <= 428){
+	hEcl_En_Pb->SetBinContent(j,0*hEcl_En_Pb->GetBinContent(j));
+	hEcl_En_Pb2->SetBinContent(j,0*hEcl_En_Pb2->GetBinContent(j));
+	hEcl_En_Pb3->SetBinContent(j,0*hEcl_En_Pb3->GetBinContent(j));
+	hEcl_En_Pb420->SetBinContent(j,0*hEcl_En_Pb->GetBinContent(j));
+      }
+      if(j > 428){
+	hEcl_En_Pb->SetBinContent(j,scalefactor112[j]*hEcl_En_Pb->GetBinContent(j));
+	hEcl_En_Pb2->SetBinContent(j,scalefactor112[j]*hEcl_En_Pb2->GetBinContent(j));
+	hEcl_En_Pb3->SetBinContent(j,scalefactor112[j]*hEcl_En_Pb3->GetBinContent(j));
+	hEcl_En_Pb420->SetBinContent(j,scalefactor112[j]*hEcl_En_Pb->GetBinContent(j));
+      }
+      /*hEcl_En->Add(hEcl_En_Pb,-1);
+      hEcl_En2->Add(hEcl_En_Pb2,-1);
+      hEcl_En3->Add(hEcl_En_Pb3,-1); 
+      hEcl_En420->Add(hEcl_En_Pb420,-1);*/
+      }
+
+    hEcl_En->Add(hEcl_En_Pb,-1);                        //all mult
+    Cd112_En_Ecl_Mcl.push_back(hEn_Ecl_M);
+    Cd112_Ecl_En.push_back(hEcl_En);
+
+    hEcl_En2->Add(hEcl_En_Pb2,-1);                      //mult 2
+    Cd112_En_Ecl_Mult2.push_back(hEn_Ecl_M2);
+    Cd112_Ecl_En2.push_back(hEcl_En2);
+
+    hEcl_En3->Add(hEcl_En_Pb3,-1);                      //mult 3
+    Cd112_En_Ecl_Mult3.push_back(hEn_Ecl_M3);
+    Cd112_Ecl_En3.push_back(hEcl_En3);
+      
+    hEcl_En420->Add(hEcl_En_Pb420,-1);                  //mult 4 to 20
+    Cd112_En_Ecl_Mult420.push_back(hEn_Ecl_M420);
+    Cd112_Ecl_En420.push_back(hEcl_En420);
+  }
+  TAxis *neutronE_axis = Cd114_Ecl_En[1]->GetXaxis();
+  
+  //get the bin numbers corresponding to boundaries of resonances in Cd114(n,g) reaction
+  for(Int_t i = 0; i < Cd114lowbound.size(); i++){
+    Cd114lowbins.push_back(neutronE_axis->FindBin(Cd114lowbound[i]));
+    Cd114upbins.push_back(neutronE_axis->FindBin(Cd114upbound[i]));
+  }
+  //make projections
+  for(Int_t i = 0; i < Cd114lowbins.size(); i ++){
+    Cd114_ng_all.push_back(Cd114_Ecl_En[0]->ProjectionY(Form("hCd114ng_%deV_allmult",Cd114histEn[i]),Cd114lowbins[i],Cd114upbins[i]));//esum gated on 5.8 to 6.4, all mult
+    Cd114_ng_mult2.push_back(Cd114_Ecl_En2[0]->ProjectionY(Form("hCd114ng_%deV_mult2",Cd114histEn[i]),Cd114lowbins[i],Cd114upbins[i])); //esum gated on 5.8 to 6.4, mult 2
+    Cd114_ng_mult3.push_back(Cd114_Ecl_En3[0]->ProjectionY(Form("hCd114ng_%deV_mult3",Cd114histEn[i]),Cd114lowbins[i],Cd114upbins[i])); //esum gated on 5.8 to 6.4, mult 3
+    Cd114_ng_mult420.push_back(Cd114_Ecl_En420[0]->ProjectionY(Form("hCd114_%deV_mult420",Cd114histEn[i]),Cd114lowbins[i],Cd114upbins[i]));//esum gated on 5.8 to 6.4, mult 4 to 20
+  }
+  
+  //get the bin numbers corresponding to boundaries of resonances in Cd113(n,g) reaction
+  for(Int_t i = 0; i < Cd113lowbound.size(); i++){
+    Cd113lowbins.push_back(neutronE_axis->FindBin(Cd113lowbound[i]));
+    Cd113upbins.push_back(neutronE_axis->FindBin(Cd113upbound[i]));
+  }
+  //make projections
+  for(Int_t i = 0; i < Cd113lowbins.size(); i ++){
+    Cd113_ng.push_back(Cd113_Ecl_En2[2]->ProjectionY(Form("hCd113ng_%deV_mult2",Cd113histEn[i]),Cd113lowbins[i],Cd113upbins[i])); //esum gated on 8.5 to 9.5, mult 2
+  }
+  
+  //get the bin numbers corresponding to boundaries of resonances in Cd112(n,g) reaction
+  for(Int_t i = 0; i < Cd112lowbound.size(); i++){
+    Cd112lowbins.push_back(neutronE_axis->FindBin(Cd112lowbound[i]));
+    Cd112upbins.push_back(neutronE_axis->FindBin(Cd112upbound[i]));
+  }
+  //make projections
+  for(Int_t i = 0; i < Cd112lowbins.size(); i ++){
+    Cd112_ng.push_back(Cd112_Ecl_En2[4]->ProjectionY(Form("hCd112ng_%deV_mult2",Cd112histEn[i]),Cd112lowbins[i],Cd112upbins[i])); //esum gated on 6.1 to 7.0, mult 2
+  }
+  
+  //checking esum projections
+  Double_t neutEnlow = 1.0, neutEnup = 1000000.0;
+  Int_t neutEnlowbin = neutronE_axis->FindBin(neutEnlow);
+  Int_t neutEnupbin = neutronE_axis->FindBin(neutEnup);
+
+  TH3D *Pb208__3D = (TH3D*)f9->Get("En_Etot_Mcl");
+  Pb208__3D->GetZaxis()->SetRangeUser(2,5);
+  TH2D *Pb208__2D = (TH2D*)Pb208__3D->Project3D("yx");
+  TH1D *Pb208__1D = (TH1D*)Pb208__2D->ProjectionY("Pb208_1D",neutEnlowbin,neutEnupbin);
+
+  //TH3D *
+  
+  
+  //for(Int_t i = ){
+
+  //}
+
+
+
+
+
+
+  fout->cd();
+  //cout << "*****writing ..." << endl;
+  hGammaCalib_Na22->Write("ESlow_ID_gammaNoPU_Na22");
+  hGamma_Na22->Write("ISlow_ID_gamma_Na22");
+  hGammaCalib_Y88->Write("ESlow_ID_gammaNoPU_Y88");
+  hGamma_Y88->Write("ISlow_ID_gamma_Y88");
+  hGammaCalib_PuBe->Write("ESlow_ID_gammaNoPU_PuBe");
+  hGamma_PuBe->Write("ISlow_ID_gamma_PuBe");
+
+  /*for(Int_t i = 0; i < detthresholdfits.size(); i++){
+    detthresholdfits[i]->Write();
+    }*/
+
+  for(Int_t i = 0; i < Na22_511keVfits.size(); i++){
+    Na22_511keVfits[i]->Write();
+    Na22_511keV_channels[i]->Write();
+    Na22_1274keVfits[i]->Write();
+    Na22_1274keV_channels[i]->Write();
+  }
+  
+  for(Int_t i = 0; i <  Y88_898keVfits.size(); i++){
+    Y88_898keVfits[i]->Write();
+    Y88_898keV_channels[i]->Write();
+    Y88_1836keVfits[i]->Write();
+    Y88_1836keV_channels[i]->Write();
+  }
+  
+  for(Int_t i = 0; i < PuBe_fits.size(); i++){
+    PuBe_fits[i]->Write();
+    PuBe_channels[i]->Write();
+  }
+
+  /*for(Int_t i = 0; i < centroid_511.size(); i++){
+    detresolution[i]->Write();
+    //detectorresolution[i].Write();
+  }
+  //c6->Write();
+  c10->Write();
+  c11->Write();*/
+
+  for(Int_t i = 0; i < centroid_511.size(); i++){
+    //detectorcalibs[i].Write("detectorxx");
+    calibvector[i]->Write();
+    calibvectorclone[i]->Write();
+    calibcentroidv[i]->Write();
+    calibcentroidchannel[i]->Write();
+  }
+  c22->Write();
+
+  /*for(Int_t i = 0; i < calibchannelhighE.size(); i++){
+    calibchannelhighE[i]->Write();
+  }*/
+
+  /*TotalCalibration->Write("TotalCalibration");
+  c20->Write();
+  TotalCalibrationclone->Write("TotalCalibrationclone");
+  c21->Write();
+
+  for(Int_t i = 0; i < lineff.size(); i++){
+    lineff[i]->Write();
+    quadeff[i]->Write();    
+  }
+  TotalEfficiencylin->Write("totalefficiencyfit_linear");
+  c32->Write();
+  TotalEfficiencyquad->Write("totalefficiencyfit_quadratic");
+  c33->Write();*/
+
+  //calibration checks not used
+  /*hGammaCalib_Na22_calibrated->Write("ESlow_ID_gammaNoPU_Na22_calibrated");
+    hGammaCalib_Y88_calibrated->Write("ESlow_ID_gammaNoPU_Y88_calibrated");
+    hGammaCalib_PuBe_calibrated->Write("ESlow_ID_gammaNoPU_PuBe_calibrated");
+    for(Int_t i = 0; i < calicheck511.size(); i++){ //Na22
+    calicheck511[i]->Write();
+    calicheck1274[i]->Write();
+    }
+    for(Int_t i = 0; i < calicheck898.size(); i++){ //Y88
+    calicheck898[i]->Write();
+    calicheck1836[i]->Write();
+    }
+    for(Int_t i = 0; i <  calicheckPuBe.size(); i++){//PuBe
+    calicheckPuBe[i]->Write();
+    }
+ 
+    for(Int_t i = 0; i < checkofp2calib.size(); i++){
+    checkofp2calib[i]->Write();
+    }*/
+  
+  //write original Cd essum-gated histograms  
+  for(Int_t i = 0; i < Cd114_raw.size(); i++){
+    Cd114_raw[i]->Write(Form("Cd114_En_Ecl_Mcl_esum%d",i));
+  }
+  for(Int_t i = 0; i < Cd113_raw.size(); i++){
+    Cd113_raw[i]->Write(Form("Cd113_En_Ecl_Mcl_esum%d",i));
+  }
+  for(Int_t i = 0; i < Cd112_raw.size(); i++){
+    Cd112_raw[i]->Write(Form("Cd112_En_Ecl_Mcl_esum%d",i));
+  }
+  //raw Pb 208 histograms
+  for(Int_t i = 0; i < Pb208_raw.size(); i++){
+    Pb208_raw[i]->Write(Form("Pb208_En_Ecl_Mcl_esum%d",i));
+  }
+  
+  /*/histograms after Cd subtractions
+  for(Int_t i = 0; i < Cd114_clean.size(); i++){
+    Cd114_clean[i]->Write("Cd114_clean");
+    Cd113_clean[i]->Write("Cd113_clean");
+    Cd112_clean[i]->Write("Cd112_clean");
+    }*/
+
+  for(Int_t i = 0; i < Cd114_Ecl_En420.size(); i++){
+    //Cd114_En_Ecl_Mcl[i]->Write("Cd114_En_Ecl_All_Mcl_3D");
+    Cd114_Ecl_En[i]->Write("Cd114_Ecl_En_All_Mcl");
+    //Cd114_En_Ecl_Mult2[i]->Write("Cd114_En_Ecl_M2_3D");
+    Cd114_Ecl_En2[i]->Write("Cd114_Ecl_En_M2");
+    //Cd114_En_Ecl_Mult3[i]->Write("Cd114_En_Ecl_M3_3D");
+    Cd114_Ecl_En3[i]->Write("Cd114_Ecl_En_M3");
+    //Cd114_En_Ecl_Mult420[i]->Write("Cd114_En_Ecl_M4_20_3D");
+    Cd114_Ecl_En420[i]->Write("Cd114_Ecl_En_M4_20");
+  }
+  for(Int_t i = 0; i < Cd114_ng_mult2.size(); i++){
+    Cd114_ng_mult2[i]->Write();
+    Cd114_ng_mult3[i]->Write();
+    Cd114_ng_mult420[i]->Write();
+    Cd114_ng_all[i]->Write("Pb208_Ecl_En_All_Mcl");
+  }
+
+  /*for(Int_t i = 0; i < Cd114_Ecl_En420.size(); i++){
+    //Cd113_En_Ecl_Mcl[i]->Write("Cd113_En_Ecl_All_Mcl_3D");
+    Cd113_Ecl_En[i]->Write("Cd113_Ecl_En_All_Mcl");
+    //Cd113_En_Ecl_Mult2[i]->Write("Cd113_En_Ecl_M2_3D");
+    Cd113_Ecl_En2[i]->Write("Cd113_Ecl_En_M2");
+    //Cd113_En_Ecl_Mult3[i]->Write("Cd113_En_Ecl_M3_3D");
+    Cd113_Ecl_En3[i]->Write("Cd113_Ecl_En_M3");
+    //Cd113_En_Ecl_Mult420[i]->Write("Cd113_En_Ecl_M4_20_3D");
+    Cd113_Ecl_En420[i]->Write("Cd113_Ecl_En_M4_20");
+  }
+  for(Int_t i = 0; i < Cd113_ng.size(); i++){
+  Cd113_ng[i]->Write();
+  }
+  
+  for(Int_t i = 0; i < Cd114_Ecl_En420.size(); i++){
+    //Cd112_En_Ecl_Mcl[i]->Write("Cd112_En_Ecl_All_Mcl_3D");
+    Cd112_Ecl_En[i]->Write("Cd112_Ecl_En_All_Mcl");
+    //Cd112_En_Ecl_Mult2[i]->Write("Cd112_En_Ecl_M2_3D");
+    Cd112_Ecl_En2[i]->Write("Cd112_Ecl_En_M2");
+    //Cd112_En_Ecl_Mult3[i]->Write("Cd112_En_Ecl_M3_3D");
+    Cd112_Ecl_En3[i]->Write("Cd112_Ecl_En_M3");
+    //Cd112_En_Ecl_Mult420[i]->Write("Cd112_En_Ecl_M4_20_3D");
+    Cd112_Ecl_En420[i]->Write("Cd112_Ecl_En_M4_20");
+  }
+  for(Int_t i = 0; i < Cd112_ng.size(); i++){
+  Cd112_ng[i]->Write();
+  }
+
+  for(Int_t i = 0; i < Pb208_Ecl_En.size(); i++){
+    Pb208_Ecl_En[i]->Write("Pb208_Ecl_En_All_Mcl");
+    }*/
+
+
+  Pb208__2D->Write("Pb208_Etot_En");
+  Pb208__1D->Write("Pb208__1D");
+  
+  fout->Write();
+}

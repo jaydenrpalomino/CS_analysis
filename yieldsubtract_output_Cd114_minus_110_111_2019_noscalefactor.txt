@@ -1,0 +1,29 @@
+Date and time of analysis:  03-07-2025 18:24
+
+
+*** Contaminant Subtraction ***
+ratios length 2
+ratio of proton scalers: 114/110 = 0.8858010654308496
+ratio of proton scalers: 114/111 = 0.9592297455439841
+Scaling contaminant 110's histogram by 0.0016336507232429776
+****bin x,y,z = 0 , 2 , 2 , prim bincont bf 110 sub = 824484.0 , error = 908.0110131490696 , error cal = 908.0110131490696 , %error = 0.11013082281148812 , prim bincont af 110 sub = 823720.0625 , error = 908.0117003499688 , error cal = 907.5902503332658 , %error = 0.11023304417208714
+****bin x,y,z = 0 , 3 , 2 , prim bincont bf 110 sub = 2866383.0 , error = 1693.0395742569044 , error cal = 1693.0395742569044 , %error = 0.05906536475610218 , prim bincont af 110 sub = 2860624.75 , error = 1693.042352369812 , error cal = 1691.3381536523086 , %error = 0.05918435657699641
+Subisotope Histogram Name (after scaling): hsubisotope3D_Cd110
+X-axis Bins: 1800, Range: (0.004999999999999999, 4999999.999998302)
+Y-axis Bins: 200, Range: (0.0, 20.0)
+Z-axis Bins: 20, Range: (0.0, 20.0)
+X-axis first bin low edge: 0.004999999999999999
+Y-axis first bin low edge: 0.0
+Z-axis first bin low edge: 0.0
+Scaling contaminant 111's histogram by 0.005692266759267517
+****bin x,y,z = 0 , 2 , 2 , prim bincont bf 111 sub = 823720.0625 , error = 908.0117003499688 , error cal = 907.5902503332658 , %error = 0.11023304417208714 , prim bincont af 111 sub = 821226.4375 , error = 908.0195165497051 , error cal = 906.2154476171768 , %error = 0.11056871467922087
+****bin x,y,z = 0 , 3 , 2 , prim bincont bf 111 sub = 2860624.75 , error = 1693.042352369812 , error cal = 1691.3381536523086 , %error = 0.05918435657699641 , prim bincont af 111 sub = 2841630.25 , error = 1693.0742831422513 , error cal = 1685.713572941738 , %error = 0.05958109022601555
+Subisotope Histogram Name (after scaling): hsubisotope3D_Cd111
+X-axis Bins: 1800, Range: (0.004999999999999999, 4999999.999998302)
+Y-axis Bins: 200, Range: (0.0, 20.0)
+Z-axis Bins: 20, Range: (0.0, 20.0)
+X-axis first bin low edge: 0.004999999999999999
+Y-axis first bin low edge: 0.0
+Z-axis first bin low edge: 0.0
+
+

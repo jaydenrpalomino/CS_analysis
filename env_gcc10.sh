@@ -1,0 +1,8 @@
+#!/bin/bash
+
+export GCCROOT=/home/jr2514/gcc-10.4.0-install
+
+export PATH=$GCCROOT/bin:$PATH
+export LD_LIBRARY_PATH=$GCCROOT/lib64:$LD_LIBRARY_PATH
+export LIBRARY_PATH=$GCCROOT/lib64:$LIBRARY_PATH
+export CPLUS_INCLUDE_PATH=$GCCROOT/include:$CPLUS_INCLUDE_PATH

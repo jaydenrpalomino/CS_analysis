@@ -1,0 +1,9 @@
+Date and time of analysis:  06-11-2025 08:48
+
+
+Printing date and time to output -- Time Elapsed: 0.000008 seconds
+Cloning/rebinning hprimary & hprimary_subtract -- Time Elapsed: 0.261406 seconds
+*** Contaminant Subtraction ***
+Get sample mass info from yaml -- Time Elapsed: 0.000038 seconds
+ratios length 0
+projecting and writing final histograms -- Time Elapsed: 0.663180 seconds

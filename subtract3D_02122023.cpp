@@ -1,0 +1,1713 @@
+#include "subtract3D.h"
+#include "protonscalers.h"
+#include "normfactor.h"
+#include "subtractpb.h"
+#include "norm_Au.h"
+
+using namespace std;
+
+
+void subtract3D(TH3D* &hist3D_primary, vector<TH3D*> &hist3D_secondary, int primary, vector<int> secondary, vector<Double_t> ratios, vector<Double_t> normfactors, TH1D* &histofyield, TH1D* &histofrawprim1D,Double_t &kappa, Double_t &kappa_uncertainty, Double_t &numofatoms_Cd114, Double_t &numofatoms_Cd114uncertainty, vector<vector<vector<TH1D*>>> &vhprim_yield,vector<Double_t> &Cd114qvaluewinlow,vector<Double_t> &Cd114qvaluewinhigh,vector<Double_t> &Bariumrangelow,vector<Double_t> &Bariumrangehigh,vector<Int_t> &Multcutlow, vector<Int_t> &Multcuthigh){ 
+
+  //output file path
+  TFile *fileout = new TFile("/data/lansce/analysis/yields/hCd114_all.root","RECREATE");
+  
+  /*ofstream output_file,output_file2;
+    output_file.open("/data/lansce/analysis/yields/errortracking_before_Cd_sub.txt",ofstream::out);
+    output_file2.open("/data/lansce/analysis/yields/errortracking_after_Cd_sub.txt",ofstream::out);*/
+  
+  //define histograms
+  TH3D *hprimary,*hprimary_sub,*hsecondary_Pb208_Au,*hprimaryn;
+  TH2D *hprimary_yx,*hprimary_sub_yx,*hsecondary_yx;
+  TH1D *hprimary_yx_projx,*hprimary_yx_projy,*hprimary_sub_yx_projx,*hprimary_sub_yx_projy;
+  TH1D *hsecondary_yx_projx,*hsecondary_yx_projy,*hsecondary_112_yx_projx,*hsecondary_113_yx_projx;
+   
+  vector<TH3D*> vprimary_hists,vsecondary_hists,vprimary_histsbbb,vsecondary_histsbbb;
+  vector<TH2D*> secondary2D;
+  vector<TH1D*> secondary1D_projx,secondary1D_projy,vprimary_bfPb,vprimary_afPb,vpb_scaled;
+
+  //target props
+  Double_t mass_Cd114_target = 98.0, err_mass_Cd114_target = 0.1, err_mass_sec = 0.1;  //in mg
+  vector<Double_t> mass_sec_targets = {95.7,10.7,16.3};                                //in mg
+  
+  //q value windows
+  //Double_t Cd114_low = 5.5, Cd114_high = 6.8;
+  vector<Double_t> Cd114_low = {5.1,5.1,5.4,5.4,5.5}, Cd114_high = {6.5,6.8,6.5,6.8,6.8}; //vector<Double_t> Cd114_low = {5.1,5.1,5.5,5.4,5.4}, Cd114_high = {6.5,6.8,6.8,6.5,6.8}; //old: vector<Double_t> Cd114_low = {5.5,5.4,5.4}, Cd114_high = {6.8,6.5,6.8};
+  vector<Int_t> Cd114lowbin, Cd114highbin;  
+  
+  //Ba peaks projection boundaries
+  Double_t lower_bound = 5.0, upper_bound = 400000.0; 
+
+  //vector of multiplicities
+  vector<int> low_mult = {3,3,4,4}, high_mult = {6,7,6,7};                                  //list is bin numbers: bin3 corresponds to multiplicity 2  
+  vector<Int_t> vmultlow = {3,3}, vmulthigh = {6,7};                                        //mult range for diagnostic and yield determination 
+
+  //Ba integation ranges
+  vector<Double_t> ba_low = {7.5}, ba_high = {9.5};  //vector<Double_t> ba_low = {7.5,7.5,8.6,8.6}, ba_high = {9.5,8.6,9.3,9.5}; //vector<Double_t> ba_low = {7.5,7.5,7.9,4.2}, ba_high = {9.5,8.6,8.6,5.2}; 
+
+  vector<Int_t> checkbins = {661,756,842,910,1160,1515};                                    //bin numbers at which scaling factors are checked
+  vector<Double_t> vEnlow = {35.0, 56.098, 121.323,461.0,232.0,537.0,666.739};   //1st & 4nd non-res regions,2nd and 3rd on resonance 5th edge of big res, 6th small res
+  vector<Double_t> vEnhigh = {45.0, 56.7471, 122.713, 490.0,242.0,574.0,674.437};
+  //vector<Double_t> vEnlow = {35.0,461.0,232.0,537.0};           
+  //vector<Double_t> vEnhigh = {45.0, 490.0,242.0,574.0};
+  vector<Int_t> Enlowbin,Enhighbin;  
+
+  //Get histogram to be subtracted; hprimary is be used as a check of subtractions
+  hprimary = (TH3D*)hist3D_primary->Clone("hprimary");
+  hprimary_sub = (TH3D*)hist3D_primary->Clone("hprimary_sub"); 
+  //hist for axes setting
+  hprimaryn = (TH3D*)hist3D_primary->Clone("hprimarynn");   //set axis and vector sizes
+  TAxis *EnAxis = hprimaryn->GetXaxis();
+  TAxis *EsumAxis = hprimaryn->GetYaxis();
+  TAxis *MultAxis = hprimaryn->GetZaxis();
+
+  //Cd114 window bins
+  for(Int_t qvwindow = 0; qvwindow < Cd114_low.size(); qvwindow++){
+    Cd114lowbin.push_back(EsumAxis->FindBin(Cd114_low[qvwindow]));
+    Cd114highbin.push_back(EsumAxis->FindBin(Cd114_high[qvwindow]));
+  }
+
+  //En gates over which scatter subtraction is checked  
+  for(Int_t Engate = 0; Engate < vEnlow.size(); Engate++){
+    Enlowbin.push_back(EnAxis->FindBin(vEnlow[Engate]));
+    Enhighbin.push_back(EnAxis->FindBin(vEnhigh[Engate]));
+  }
+  
+  //for diagnostics hists
+  TCanvas *c10000 = new TCanvas();                     // for changing canvas paths
+ 
+  //2d vector for checking scale factor as a function of mult
+  vector<vector<TGraph*>> vgraph;
+  vgraph.resize(ba_low.size(),vector<TGraph*>(checkbins.size(),new TGraph()));
+  for(Int_t barange = 0; barange < ba_low.size(); barange++){
+    for(Int_t binnum = 0; binnum < checkbins.size(); binnum++){
+      vgraph[barange][binnum] = new TGraph();
+      vgraph[barange][binnum]->SetNameTitle(Form("Esum_%g_%g_MeV_%d_bin",ba_low[barange],ba_high[barange],checkbins[binnum]),Form("Esum_%g_%g_MeV_%d_bin",ba_low[barange],ba_high[barange],checkbins[binnum]));
+      vgraph[barange][binnum]->GetXaxis()->SetTitle("Multiplicity");
+      vgraph[barange][binnum]->GetYaxis()->SetTitle("Scale Factor");
+      vgraph[barange][binnum]->GetXaxis()->CenterTitle(true);
+      vgraph[barange][binnum]->GetYaxis()->CenterTitle(true);
+    }
+  }
+ 
+  //3d vector of 1D hists  and canvas for checking subtraction check
+  vector<vector<vector<TH1D*>>> vprimbf;
+  vector<vector<vector<TH1D*>>> vprimaf;
+  vector<vector<vector<TH1D*>>> vpbscaled;
+  vector<vector<vector<TCanvas*>>> subdiagnostics;   //canvas
+  vector<vector<vector<TCanvas*>>> yielddiagnostics; //canvas
+
+  vprimbf.resize(ba_low.size());
+  vprimaf.resize(ba_low.size());
+  vpbscaled.resize(ba_low.size());
+  //subdiagnostics.resize(ba_low.size());
+  subdiagnostics.resize(ba_low.size(),vector<vector<TCanvas*>>(hprimaryn->GetNbinsZ(),vector<TCanvas*>(vEnlow.size())));
+  yielddiagnostics.resize(ba_low.size(),vector<vector<TCanvas*>>(hprimaryn->GetNbinsZ(),vector<TCanvas*>(vEnlow.size())));
+  for(Int_t barange = 0; barange <  ba_low.size(); barange++){
+    vprimbf[barange].resize(hprimaryn->GetNbinsZ());
+    vprimaf[barange].resize(hprimaryn->GetNbinsZ());
+    vpbscaled[barange].resize(hprimaryn->GetNbinsZ());
+    //subdiagnostics.resize(hprimaryn->GetNbinsZ());
+    for(int mult = 0; mult < hprimaryn->GetNbinsZ(); mult++){
+      vprimbf[barange][mult].resize(vEnlow.size());
+      vprimaf[barange][mult].resize(vEnlow.size());
+      vpbscaled[barange][mult].resize(vEnlow.size());
+      //subdiagnostics[barange][mult].resize(vEnlow.size());
+    }
+  }
+  //constructing individual 1D hist
+  for(Int_t barange = 0; barange <  ba_low.size(); barange++){
+    for(int mult = 0; mult < hprimaryn->GetNbinsZ(); mult++){
+      for(Int_t Engate = 0; Engate < vEnlow.size(); Engate++){	
+	vprimbf[barange][mult][Engate] = new TH1D();
+	vprimaf[barange][mult][Engate] = new TH1D();
+	vpbscaled[barange][mult][Engate] = new TH1D();
+	subdiagnostics[barange][mult][Engate] = new TCanvas(Form("subdiag_%g_%g_MeV_%d_%d_mult_%g_%g_eV",ba_low[barange],ba_high[barange],mult,mult+1,vEnlow[Engate],vEnhigh[Engate]));
+	yielddiagnostics[barange][mult][Engate] = new TCanvas(Form("yield_%g_%g_MeV_%d_%d_mult_%g_%g_eV",ba_low[barange],ba_high[barange],mult,mult+1,vEnlow[Engate],vEnhigh[Engate]));
+      }
+    }
+  }
+
+  //vector for slide show
+  vector<vector<vector<TH1D*>>> vprimaf_slides;      // for slides
+  vprimaf_slides.resize(ba_low.size());
+  for(Int_t barange = 0; barange <  ba_low.size(); barange++){
+    vprimaf_slides[barange].resize(hprimaryn->GetNbinsZ());
+    for(Int_t mult = 0; mult < hprimaryn->GetNbinsZ(); mult++){
+      vprimaf_slides[barange][mult].resize(hprimaryn->GetNbinsX());
+    }
+  }
+  //constructing individual 1D hist
+  for(Int_t barange = 0; barange <  ba_low.size(); barange++){
+    for(int mult = 0; mult < hprimaryn->GetNbinsZ(); mult++){
+      for(Int_t Engate = 0; Engate < hprimaryn->GetNbinsX(); Engate++){
+	vprimaf_slides[barange][mult][Engate] = new TH1D();
+      }
+    }
+  }
+
+  cout << endl;  
+  //output file path
+  //TFile *fileout = new TFile("/data/lansce/analysis/yields/hCd114_all.root","RECREATE");
+  cout << endl << endl << "******************** SUBTRACTING CONTAMINANTS TO GET YIELD *************************" << endl << endl;
+  
+  //read assay info for Cd isotopes via assay.txt
+  int row = 8;
+  int column = 8;
+  Double_t assay[8][8];
+  //in assay_all.txt
+  //lines: line 1 = Cd114 line 2 = Cd113 line 3 = Cd112 line 4 = Cd111 line 5 = Cd110 line 6 = Cd108 line 7 = Cd106 line 8 = Pb208
+  //columns: %114Cd %113Cd %112Cd %111Cd %110Cd %108Cd %106Cd %208Pb  
+  ifstream assay_file("/home/kta38/lansce/Analysis/lansce_analysis/assay.txt");
+  for(int i = 0; i < row; i ++){
+    for(int j = 0; j < column; j++){
+      assay_file >> assay[i][j];
+      //cout << assay[i][j] << endl;
+    }
+  }
+
+  Double_t assay_error[8][8];
+  ifstream assay_error_file("/home/kta38/lansce/Analysis/lansce_analysis/assay_errors.txt");
+  for(int i = 0; i < row; i ++){
+    for(int j = 0; j < column; j++){
+      assay_error_file >> assay_error[i][j];
+      //cout << assay_error[i][j] << endl;
+    }
+  }
+  
+  //assignment of assay lines to the input primary and secondary isotopes
+  //we will be accessing the relevant info with the assay[][] array via:
+  //assay[primary_assay][secondary_assay[i]]
+  int primary_assay = -1;
+  vector<Int_t> secondary_assay;
+  if(primary == 114){
+    primary_assay = 0;
+  }else if(primary == 113){
+    primary_assay = 1;
+  }else if(primary == 112){
+    primary_assay = 2;
+  }else if(primary == 111){
+    primary_assay = 3;
+  }else if(primary == 110){
+    primary_assay = 4;
+  }else{
+    primary_assay = 5;
+  }
+
+  for(Int_t i = 0; i < secondary.size(); i++){
+    if(secondary[i] == 114){
+      secondary_assay.push_back(0);
+    }else if(secondary[i] == 113){
+      secondary_assay.push_back(1);
+    }else if(secondary[i] == 112){
+      secondary_assay.push_back(2);
+    }else if(secondary[i] == 111){
+      secondary_assay.push_back(3);
+    }else if(secondary[i] == 110){
+      secondary_assay.push_back(4);
+    }else if(secondary[i] == 108){
+      secondary_assay.push_back(5);
+    }else if(secondary[i] == 106){
+      secondary_assay.push_back(6);
+    }else if(secondary[i] == 208){
+      secondary_assay.push_back(7);
+    }
+  } 
+  
+  //mass of targets
+  Double_t primary_mass;
+  vector<Double_t> secondary_mass;
+  if(primary == 114){
+    primary_mass = 98.0;
+  }else if(primary == 113){
+    primary_mass = 10.7;
+  }else if(primary == 112){
+    primary_mass = 95.7;
+  }else if(primary == 111){
+    primary_mass = 95.8;
+  }else if(primary == 110){
+    primary_mass = 96.4;
+  }else{
+    cout << "Invalid primary nucleus!!! Currently we support 114, 113, or 112" << endl;
+    exit(1);
+  }
+  
+  for(Int_t i = 0; i < secondary.size(); i++){
+    if(secondary[i] == 114){
+      secondary_mass.push_back(98.0);
+    }else if(secondary[i] == 113){
+      secondary_mass.push_back(10.7);
+    }else if(secondary[i] == 112){
+      secondary_mass.push_back(95.7);
+    }else if(secondary[i] == 111){
+      secondary_mass.push_back(95.8);
+    }else if(secondary[i] == 110){
+      secondary_mass.push_back(96.4);
+    }else if(secondary[i] == 108){ 
+      secondary_mass.push_back(0.0);    
+    }else if(secondary[i] == 106){       
+      secondary_mass.push_back(0.0);  
+    }else if(secondary[i] == 208){
+      secondary_mass.push_back(158.2);
+    }
+  }
+
+  //Relative atomic masses of Cd isotopes; published by M. Wang, G. Audi, A.H. Wapstra, F.G. Kondev, M. MacCormick, X. Xu1, and B. Pfeiffer in The AME2012 Atomic Mass Evaluation
+  Double_t primary_molar_mass;
+  vector<Double_t> secondary_molar_mass;
+  if(primary == 114){
+    primary_molar_mass = 113.90336509;
+  }else if(primary == 113){
+    primary_molar_mass = 112.90440813;
+  }else if(primary == 112){
+    primary_molar_mass = 111.90276287;
+  }else if(primary == 111){
+    primary_molar_mass = 110.90418287;
+  }else if(primary == 110){
+    primary_molar_mass = 109.90300661;
+  }
+
+  for(Int_t i = 0; i < secondary.size(); i++){
+    if(secondary[i] == 114){
+      secondary_molar_mass.push_back(113.90336509);
+    }else if(secondary[i] == 113){
+      secondary_molar_mass.push_back(112.90440813);
+    }else if(secondary[i] == 112){
+      secondary_molar_mass.push_back(111.90276287);
+    }else if(secondary[i] == 111){
+      secondary_molar_mass.push_back(110.90418287);
+    }else if(secondary[i] == 110){
+      secondary_molar_mass.push_back(109.90300661);
+    }else if(secondary[i] == 108){ 
+      secondary_molar_mass.push_back(107.9041834);
+    }else if(secondary[i] == 106){       
+      secondary_molar_mass.push_back(105.9064599); 
+    }else if(secondary[i] == 208){
+      secondary_molar_mass.push_back(207.9766525);
+    }
+  }
+  
+  //get ratios  
+  //ratios will be calculated based on proton scalers such that
+  //the first element of ratios will be primary/secondary[0], 
+  //the second element of ratios will be primary/secondary[1], ...
+  //Ratios of protonscalers
+  for(int i = 0; i < ratios.size(); i++){
+    cout << "ratio of proton scalers " << primary << "/" << secondary[i] << " = "  << ratios[i] << endl;
+  } 
+  
+  //Normalize secondary isotopes to primary and subtract using calculated scale factor
+  for(int i = 0; i < ratios.size(); i++){
+    Double_t Scalefactor = 0;
+    cout << "check on scale factors: " << endl;
+    cout << "primary = " << primary << " " << ", primary_assay = " << primary_assay << endl;
+    cout << "secondary[" << i << "] = " << secondary[i] << " " << ", secondary_assay[" << i << "] = " << secondary_assay[i] << endl;
+    
+    //***calculate scale factor from proton scalers and target compositions and masses
+    cout << "calculating Scalefactor:" << endl;
+    cout << "Scalefactor = ((ratios[i] * assay[primary_assay][secondary_assay[i]])/assay[secondary_assay[i]][secondary_assay[i]]) * (primary_mass * secondary_molar_mass[i])/(secondary_mass[i] * primary_molar_mass);" << endl;
+    Scalefactor = ((ratios[i] * assay[primary_assay][secondary_assay[i]])/assay[secondary_assay[i]][secondary_assay[i]]) * (primary_mass * secondary_molar_mass[i])/(secondary_mass[i] * primary_molar_mass);
+    cout << "Scalefactor = ((" << ratios[i] << " * " << assay[primary_assay][secondary_assay[i]] << ")/" << assay[secondary_assay[i]][secondary_assay[i]] << ")" << " * (" << primary_mass << " * " << secondary_molar_mass[i] << ")/(" << secondary_mass[i] << " * " <<  primary_molar_mass << ")" << endl;
+    cout << "Scalefactor for " << secondary[i] << " = " <<  Scalefactor << endl << endl;
+
+    //***scale factor uncertainty
+    Double_t Scalefactor_error = 0;
+    Double_t ScalefactorforbinUncertainty = 0;
+    cout << "calculating Scalefactor uncertainty:" << endl;
+    
+    /*Scalefactor_error = sqrt(pow(Scalefactor,2)*(pow((0.01*assay[primary_assay][secondary_assay[i]]/assay[primary_assay][secondary_assay[i]]),2) + pow((0.01*assay[secondary_assay[i]][secondary_assay[i]]/assay[secondary_assay[i]][secondary_assay[i]]),2)));
+      cout << "Scalefactor_error = sqrt(pow(Scalefactor,2)*(pow((0.01*assay[primary_assay][secondary_assay[i]]/assay[primary_assay][secondary_assay[i]]),2) + pow((0.01*assay[secondary_assay[i]][secondary_assay[i]]/assay[secondary_assay[i]][secondary_assay[i]]),2)));" << endl;
+      cout << "Scalefactor_uncertainty = sqrt(pow(" << Scalefactor << ",2) * " << "(pow((0.01*" << assay[primary_assay][secondary_assay[i]] << "/" << assay[primary_assay][secondary_assay[i]] << "),2)" << " + pow((0.01*" <<assay[secondary_assay[i]][secondary_assay[i]]<< "/" << assay[secondary_assay[i]][secondary_assay[i]] << "),2))" << endl;
+      cout << "Scalefactor uncertainty for " << secondary[i] << " = " <<  Scalefactor_error << endl;
+      ScalefactorforbinUncertainty = 1 + Scalefactor_error/Scalefactor;
+      cout << "Scalefactor for bin uncertainty = " << ScalefactorforbinUncertainty << "%" << endl << endl;*/
+
+
+    Scalefactor_error = sqrt(pow(Scalefactor,2)*(pow((assay_error[primary_assay][secondary_assay[i]]/assay[primary_assay][secondary_assay[i]]),2) + pow((assay_error[secondary_assay[i]][secondary_assay[i]]/assay[secondary_assay[i]][secondary_assay[i]]),2) + pow((err_mass_Cd114_target/mass_Cd114_target),2) + pow((err_mass_sec/mass_sec_targets[i]),2)));
+    cout << "Scalefactor_error = sqrt(pow(Scalefactor,2)*(pow((assay_error[primary_assay][secondary_assay[i]]/assay[primary_assay][secondary_assay[i]]),2) + pow((assay_error[secondary_assay[i]][secondary_assay[i]]/assay[secondary_assay[i]][secondary_assay[i]]),2) + pow((err_mass_Cd114_target/mass_Cd114_target),2) + pow((err_mass_sec/mass_sec_targets[i]),2)));" << endl;
+    cout << "Scalefactor_error = sqrt(pow(" << Scalefactor << ",2) * (pow((" << assay_error[primary_assay][secondary_assay[i]]<< "/" << assay[primary_assay][secondary_assay[i]] << "),2) + pow((" << assay_error[secondary_assay[i]][secondary_assay[i]] << "/" << assay[secondary_assay[i]][secondary_assay[i]] << "),2) + pow((" << err_mass_Cd114_target << "/" << mass_Cd114_target << "),2) + pow((" << err_mass_sec << "/" << mass_sec_targets[i] << "),2)))" << endl;
+    cout << "Scalefactor uncertainty for " << secondary[i] << " = " <<  Scalefactor_error << endl;
+    ScalefactorforbinUncertainty = 1 + Scalefactor_error/Scalefactor;
+    cout << "Scalefactor for bin uncertainty = " << ScalefactorforbinUncertainty << "%" << endl << endl;
+
+
+    //***call sumw2()
+    hprimary_sub->Sumw2();
+    hist3D_secondary[i]->Sumw2();
+
+    //***check the errors before Cd scaling and subtractions
+    ofstream output_file,output_file2;
+   
+    TH3D *hprim_con_n_Err = new TH3D(Form("hprim_con_n_Err_sub_%d",secondary[i]),Form("hprim_con_n_Err_sub_%d",secondary[i]),hprimary_sub->GetNbinsX(),0.005,5e6,hprimary_sub->GetNbinsY(),0,20,hprimary_sub->GetNbinsZ(),0,20);
+    hprim_con_n_Err->Reset();
+    TH3D *hsec_con_n_Err_unsc = new TH3D(Form("hsec_con_n_Err_unsc_%d",secondary[i]),Form("hsec_con_n_Err_unsc_%d",secondary[i]),hprimary_sub->GetNbinsX(),0.005,5e6,hprimary_sub->GetNbinsY(),0,20,hprimary_sub->GetNbinsZ(),0,20);
+    hsec_con_n_Err_unsc->Reset();
+    TH3D *hsec_con_n_Err_scaled = new TH3D(Form("hsec_con_n_Err_scaled_%d",secondary[i]),Form("hsec_con_n_Err_scaled_%d",secondary[i]),hprimary_sub->GetNbinsX(),0.005,5e6,hprimary_sub->GetNbinsY(),0,20,hprimary_sub->GetNbinsZ(),0,20);
+    hsec_con_n_Err_scaled->Reset();
+
+    Double_t primbincontraw = 0, primbinconterrorraw = 0, secbincontraw = 0, secbinconterrorraw = 0, secbincontscaled = 0, secbinconterrorscaled = 0, secbinconterrorscaled_corr = 0, prop_uncertainty = 0;  
+    if(secondary[i] != 208){ 
+      //cout << "*secondary is = " << secondary[i] << endl;  
+      output_file.open(Form("/data/lansce/analysis/yields/errortracking_before_%dCd_sub.txt",secondary[i]),ofstream::out);
+      output_file2.open(Form("/data/lansce/analysis/yields/errortracking_after_%dCd_sub.txt",secondary[i]),ofstream::out);
+      for(Int_t numofbinsx = 0; numofbinsx < hprimary_sub->GetNbinsX(); numofbinsx++){	
+	for(Int_t numofbinsy = 0; numofbinsy < hprimary_sub->GetNbinsY(); numofbinsy++){
+	  for(Int_t numofbinsz = 0; numofbinsz < hprimary_sub->GetNbinsZ(); numofbinsz++){
+	    
+	    primbincontraw =  hprimary_sub->GetBinContent(numofbinsx,numofbinsy,numofbinsz);
+	    primbinconterrorraw = hprimary_sub->GetBinError(numofbinsx,numofbinsy,numofbinsz);
+	    secbincontraw =   hist3D_secondary[i]->GetBinContent(numofbinsx,numofbinsy,numofbinsz);
+	    secbinconterrorraw = hist3D_secondary[i]->GetBinError(numofbinsx,numofbinsy,numofbinsz);
+
+	    hprim_con_n_Err->SetBinContent(numofbinsx,numofbinsy,numofbinsz,primbincontraw);
+	    hprim_con_n_Err->SetBinError(numofbinsx,numofbinsy,numofbinsz,primbinconterrorraw);
+	    hsec_con_n_Err_unsc->SetBinContent(numofbinsx,numofbinsy,numofbinsz,secbincontraw);
+	    hsec_con_n_Err_unsc->SetBinError(numofbinsx,numofbinsy,numofbinsz,secbinconterrorraw);
+	    /*if(primbincontraw > 0 && numofbinsx <= 0  && numofbinsy <= 3){
+	      cout << "*bin x,y,z = " << numofbinsx << "," << numofbinsy << "," << numofbinsz << ", prim bincont = " << primbincontraw << ", error raw = " << primbinconterrorraw << ", %error = " << (primbinconterrorraw/primbincontraw)*100 << ", error cal = " << sqrt(primbincontraw) << ", sec " << secondary[i] << " bincont = " << secbincontraw << ", error raw = " << secbinconterrorraw << ", error cal = " << sqrt(secbincontraw) << endl;
+	      }*/
+	  }
+	}
+      }   
+     
+      //***scale contaminant 3D by scalefactor
+      hist3D_secondary[i]->Scale(Scalefactor);
+
+      //***scale the uncertainties by the scalefactor uncertainty
+      //cout << "**secondary is = " << secondary[i] << endl; 
+      for(Int_t numofbinsx = 0; numofbinsx < hprimary_sub->GetNbinsX(); numofbinsx++){
+	for(Int_t numofbinsy = 0; numofbinsy < hprimary_sub->GetNbinsY(); numofbinsy++){
+	  for(Int_t numofbinsz = 0; numofbinsz < hprimary_sub->GetNbinsZ(); numofbinsz++){
+	    //info before scaling   
+	    primbincontraw = hprim_con_n_Err->GetBinContent(numofbinsx,numofbinsy,numofbinsz);
+	    primbinconterrorraw = hprim_con_n_Err->GetBinError(numofbinsx,numofbinsy,numofbinsz);
+	    secbincontraw = hsec_con_n_Err_unsc->GetBinContent(numofbinsx,numofbinsy,numofbinsz);
+	    secbinconterrorraw = hsec_con_n_Err_unsc->GetBinError(numofbinsx,numofbinsy,numofbinsz);
+	    
+	    //info after scaling
+	    secbincontscaled = hist3D_secondary[i]->GetBinContent(numofbinsx,numofbinsy,numofbinsz);
+	    secbinconterrorscaled = hist3D_secondary[i]->GetBinError(numofbinsx,numofbinsy,numofbinsz);
+	    secbinconterrorscaled_corr = secbinconterrorscaled * ScalefactorforbinUncertainty;
+
+	    hsec_con_n_Err_scaled->SetBinContent(numofbinsx,numofbinsy,numofbinsz,secbincontscaled);
+	    hsec_con_n_Err_scaled->SetBinError(numofbinsx,numofbinsy,numofbinsz,secbinconterrorscaled_corr);
+
+	    /*if(primbincontraw > 0 && numofbinsx <= 0  && numofbinsy <= 3){ //few lines to check scaling ...
+	      cout << "**check scaling..." << endl;
+	      //cout << "**bin x,y,z = " << numofbinsx << "," << numofbinsy << "," << numofbinsz << ", prim bincont = " << primbincontraw << ", error raw = " << primbinconterrorraw << ", error cal = " << sqrt(primbincontraw) << ", sec " << secondary[i] << ", bincont = " << secbincontraw << ", error = " << secbinconterrorraw << ", cal error = " << sqrt(secbincontraw) << ", scaled sec bincont = " << secbincontscaled << ", scaled sec error = " << secbinconterrorscaled << ", scaled sec error corrected = " << secbinconterrorscaled_corr << endl;
+	      cout << "**bin x,y,z = " << numofbinsx << "," << numofbinsy << "," << numofbinsz << ", prim bincont = " << primbincontraw << ", error raw = " << primbinconterrorraw << ", %error = " << (primbinconterrorraw/primbincontraw)*100 << ", error cal = " << sqrt(primbincontraw) << ", sec " << secondary[i] << ", bincont = " << secbincontraw << ", error = " << secbinconterrorraw << ", cal error = " << sqrt(secbincontraw) << ", scaled sec bincont = " << secbincontscaled << ", scaled sec error = " << secbinconterrorscaled << ", scaled sec error corrected = " << secbinconterrorscaled_corr << endl;
+	      }*/
+	    /*if(primbincontraw > 0){  //text file 
+	      output_file << "bin x,y,z = " << numofbinsx << "," << numofbinsy << "," << numofbinsz << ", prim bincont = " << primbincontraw << ", error raw = " << primbinconterrorraw << ", error cal = " << sqrt(primbincontraw) << ", sec " << secondary[i] << ", bincont = " << secbincontraw << ", error = " << secbinconterrorraw << ", cal error = " << sqrt(secbincontraw) << ", scaled sec bincont = " << secbincontscaled << ", scaled sec error = " << secbinconterrorscaled << ", scaled sec error corrected = " << secbinconterrorscaled_corr << endl;
+	      }*/
+	    hist3D_secondary[i]->SetBinContent(numofbinsx,numofbinsy,numofbinsz,secbincontscaled);
+	    hist3D_secondary[i]->SetBinError(numofbinsx,numofbinsy,numofbinsz,secbinconterrorscaled_corr);
+	  }
+	}
+      }
+
+      //now propagate the uncertainty: new prim = old prim - scaled secondary ==> A = x - y ==> (del A) = sqrt((del x)^2 + (del y)^2)
+      cout << "***secondary is = " << secondary[i] << endl;
+      for(Int_t numofbinsx = 0; numofbinsx < hprimary_sub->GetNbinsX(); numofbinsx++){
+	for(Int_t numofbinsy = 0; numofbinsy < hprimary_sub->GetNbinsY(); numofbinsy++){
+	  for(Int_t numofbinsz = 0; numofbinsz < hprimary_sub->GetNbinsZ(); numofbinsz++){
+	    //to check to be sure hist info hasn't changed
+	    Double_t primbincont = hprimary_sub->GetBinContent(numofbinsx,numofbinsy,numofbinsz);
+	    Double_t primbinconterr = hprimary_sub->GetBinError(numofbinsx,numofbinsy,numofbinsz);
+	    Double_t secbincont = hist3D_secondary[i]->GetBinContent(numofbinsx,numofbinsy,numofbinsz);
+	    Double_t secbinconterr = hist3D_secondary[i]->GetBinError(numofbinsx,numofbinsy,numofbinsz);
+	    Double_t prop_uncer = sqrt(pow(primbinconterr,2) + pow(secbinconterr,2));
+
+	    //info before scaling
+	    primbincontraw = hprim_con_n_Err->GetBinContent(numofbinsx,numofbinsy,numofbinsz);
+	    primbinconterrorraw = hprim_con_n_Err->GetBinError(numofbinsx,numofbinsy,numofbinsz);
+	    secbincontraw = hsec_con_n_Err_unsc->GetBinContent(numofbinsx,numofbinsy,numofbinsz);
+	    secbinconterrorraw = hsec_con_n_Err_unsc->GetBinError(numofbinsx,numofbinsy,numofbinsz);	    
+	    //info after scaling
+	    secbincontscaled = hsec_con_n_Err_scaled->GetBinContent(numofbinsx,numofbinsy,numofbinsz);
+	    secbinconterrorscaled_corr = hsec_con_n_Err_scaled->GetBinError(numofbinsx,numofbinsy,numofbinsz);
+	    //***propagating uncertainty
+	    //approach 1: total error = sqrt((del 114Cd)^2 + (del 112Cd)^2)
+	    Double_t prim_minus_sec = primbincontraw - secbincontscaled;
+	    prop_uncertainty = sqrt(pow(primbinconterrorraw,2) + pow(secbinconterrorscaled_corr,2));
+	    //approach 2: scaling error = scaled_112Cd_binc * sqrt((del scaled_112Cd_binc/scaled_112Cd_binc)^2 + (del scalefactor/scalefactor))
+	    //            total error = sqrt((del 114Cd)^2 + (Cd112_scaling_error)^2)
+	    Double_t error_scaling_sec = secbincontscaled*sqrt(pow((secbinconterrorscaled_corr/ScalefactorforbinUncertainty/secbincontscaled),2) + pow((Scalefactor_error/Scalefactor),2));
+	    Double_t prop_uncert_total = sqrt(pow(primbinconterrorraw,2) + pow(error_scaling_sec,2));
+	    
+	    //subtract and set error
+	    if(primbincontraw > 0 && secbincontraw > 0){
+	      hprimary_sub->SetBinContent(numofbinsx,numofbinsy,numofbinsz,prim_minus_sec);
+	      //hprimary_sub->SetBinError(numofbinsx,numofbinsy,numofbinsz,prop_uncertainty);
+	      hprimary_sub->SetBinError(numofbinsx,numofbinsy,numofbinsz,prop_uncert_total);
+	      hprimary_sub->SetDrawOption("box");
+	    }
+
+	    /*if(numofbinsx >= 400 && numofbinsx <= 440){
+	    //if(primbincontraw != 0 && secbincontraw != 0){
+	    cout << "$$$$***bin x,y,z = " << numofbinsx << "," << numofbinsy << "," << numofbinsz << ", prim bincont = " << primbincontraw << ", error raw = " << primbinconterrorraw << ", error cal = " << sqrt(primbincontraw) << ", sec " << secondary[i] << ", bincont = " << secbincontraw << ", error = " << secbinconterrorraw << ", cal error = " << sqrt(secbincontraw) << ", scaled sec bincont = " << secbincontscaled << ", scaled sec error = " << (secbinconterrorscaled_corr/ScalefactorforbinUncertainty) << ", total scaling error (scalef err + bincont err) = " << error_scaling_sec << ", bincont of 114 af " << secondary[i] << " sub = " << prim_minus_sec << ", error (prop_uncert) = " << prop_uncert_total << endl;
+	    }*/
+
+	    if(primbincontraw > 0 && numofbinsx <= 0  && numofbinsy <= 3){ //few lines to check scaling ...
+	      //cout << "***check subtraction..." << endl;
+	      //cout << "***bin x,y,z = " << numofbinsx << "," << numofbinsy << "," << numofbinsz << ", prim bincont = " << primbincontraw << ", error raw = " << primbinconterrorraw << ", error cal = " << sqrt(primbincontraw) << ", sec " << secondary[i] << ", bincont = " << secbincontraw << ", error = " << secbinconterrorraw << ", cal error = " << sqrt(secbincontraw) << ", scaled sec bincont = " << secbincontscaled << ", scaled sec error = " << (secbinconterrorscaled_corr/ScalefactorforbinUncertainty) << ", scaled sec error corrected = " << secbinconterrorscaled_corr << ", bincont of 114 af " << secondary[i] << " sub = " << prim_minus_sec << ", prop uncert approach 1 = " << prop_uncertainty << ", scaling error = " << error_scaling_sec << ", prop_uncert approach 2 = " << prop_uncert_total << endl;
+	      
+	      cout << "***bin x,y,z = " << numofbinsx << "," << numofbinsy << "," << numofbinsz << ", prim bincont = " << primbincontraw << ", error raw = " << primbinconterrorraw << ", %error = " << (primbinconterrorraw/primbincontraw)*100 << ", error cal = " << sqrt(primbincontraw) << ", sec " << secondary[i] << ", bincont = " << secbincontraw << ", error = " << secbinconterrorraw << ", cal error = " << sqrt(secbincontraw) << ", scaled sec bincont = " << secbincontscaled << ", scaled sec error = " << (secbinconterrorscaled_corr/ScalefactorforbinUncertainty) << ", total scaling error (scalef err + bincont err) = " << error_scaling_sec << ", bincont of 114 af " << secondary[i] << " sub = " << prim_minus_sec << ", error (prop_uncert) = " << prop_uncert_total << ", %error = " << (prop_uncert_total/prim_minus_sec)*100 << endl;
+	      //to check to be sure hist info hasn't changed
+	      //cout << "^^^bin xyz " << numofbinsx << "," << numofbinsy << "," << numofbinsz << ", prim bincont = " << primbincont << ", error = " << primbinconterr << ", sec = " << secbincont << ", error = " << secbinconterr << ", prop error = " << prop_uncer << endl;
+	    }	
+	    if(primbincontraw > 0){
+	      output_file << ">bin x,y,z = " << numofbinsx << "," << numofbinsy << "," << numofbinsz << ", prim bincont = " << primbincontraw << ", error raw = " << primbinconterrorraw << ", error cal = " << sqrt(primbincontraw) << ", sec " << secondary[i] << ", bincont = " << secbincontraw << ", error = " << secbinconterrorraw << ", cal error = " << sqrt(secbincontraw) << ", scaled sec bincont = " << secbincontscaled << ", scaled sec error = " << (secbinconterrorscaled_corr/ScalefactorforbinUncertainty) << ", scaled sec error corrected = " << secbinconterrorscaled_corr << ", bincont of 114 af " << secondary[i] << " sub = " << prim_minus_sec << ", prop uncert approach 1 = " << prop_uncertainty << ", scaling error = " << error_scaling_sec << ", prop_uncert approach 2 = " << prop_uncert_total << endl;
+	    }
+	  }
+	}
+      }   
+
+      //check the errors after Cd subtractions
+      cout << endl;
+      cout << "****secondary is = " << secondary[i] << endl;
+      for(Int_t numofbinsx = 0; numofbinsx < hprimary_sub->GetNbinsX(); numofbinsx++){
+	for(Int_t numofbinsy = 0; numofbinsy < hprimary_sub->GetNbinsY(); numofbinsy++){
+	  for(Int_t numofbinsz = 0; numofbinsz < hprimary_sub->GetNbinsZ(); numofbinsz++){
+	    //before scaling and subtraction
+	    primbincontraw = hprim_con_n_Err->GetBinContent(numofbinsx,numofbinsy,numofbinsz);
+	    primbinconterrorraw = hprim_con_n_Err->GetBinError(numofbinsx,numofbinsy,numofbinsz);   
+	    //after scaling and subtraction
+	    Double_t primbincont = hprimary_sub->GetBinContent(numofbinsx,numofbinsy,numofbinsz);
+	    Double_t primbinconterr = hprimary_sub->GetBinError(numofbinsx,numofbinsy,numofbinsz);
+
+	    if(primbincontraw > 0 && numofbinsx <= 0  && numofbinsy <= 3){
+	      cout << "****bin x,y,z = " << numofbinsx << "," << numofbinsy << "," << numofbinsz << ", prim bincont bf " <<  secondary[i] << " sub = " << primbincontraw << ", error = " << primbinconterrorraw << ", error cal = " << sqrt(primbincontraw) << ", %error = " << (primbinconterrorraw/primbincontraw)*100  << ", prim bincont af " <<  secondary[i] << " sub = " << primbincont << ", error = " << primbinconterr << ", error cal = " << sqrt(primbincont) << ", %error = " << (primbinconterr/primbincont)*100 << endl;
+	    }
+	    if(primbincontraw > 0){
+	      output_file2 << "bin x,y,z = " << numofbinsx << "," << numofbinsy << "," << numofbinsz << ", prim bincont bf " <<  secondary[i] << " sub = " << primbincontraw << ", error = " << primbinconterrorraw << ", error cal = " << sqrt(primbincontraw) << ", %error = " << (primbinconterrorraw/primbincontraw)*100  << ", prim bincont af " <<  secondary[i] << " sub = " << primbincont << ", error = " << primbinconterr << ", error cal = " << sqrt(primbincont) << ", %error = " << (primbinconterr/primbincont)*100 << endl;
+	    }
+	  }
+	}
+      }
+    }
+    cout << endl;
+
+    //if secondary is Pb, means Cd contaminants subtraction is done, send input to subtractpb.cpp to calculate scale factor for scaling
+    if(secondary[i] == 208){ 
+      cout << "*****secondary is = " << secondary[i] << endl;
+      hsecondary_Pb208_Au = (TH3D*)hist3D_secondary[i]->Clone("hsecondary_Pb208_Au");
+      
+      //For each Esum range, get scale factor for each multiplicity, scale and subtract
+      for(Int_t barange = 0; barange <  ba_low.size(); barange++){
+	Double_t lowf = trunc(ba_low[barange]);
+	Double_t lowdiff = ba_low[barange] - lowf;
+	Double_t lows = 10 * lowdiff;
+	Double_t highf = trunc(ba_high[barange]);
+	Double_t highdiff = ba_high[barange] - highf;
+	Double_t highs = 10 * highdiff;
+	//cout << "***Ba low first = " << lowf << ", Ba low second = " << lows << ", Ba high first = " << highf << ", Ba high second = " << highs << endl;	
+	vprimary_histsbbb.push_back((TH3D*)hprimary_sub->Clone(Form("hprimary_subpb_bbb_%gpt%g_%gpt%g",lowf,lows,highf,highs)));
+	vsecondary_histsbbb.push_back((TH3D*)hist3D_secondary[i]->Clone(Form("hsecondary_Pb208_subpb_bbb_%gpt%g_%gpt%g",lowf,lows,highf,highs)));
+
+	for(int mult = 0; mult < hprimary_sub->GetNbinsZ(); mult++){  
+	  vector<Double_t> scaling_array;
+	  vector<Double_t> scaling_arrayE;
+	  subtractpb(vprimary_histsbbb[barange],vsecondary_histsbbb[barange],mult,mult+1,ba_low[barange],ba_high[barange],scaling_array,scaling_arrayE); 
+	  
+	  //check if scale factor and error vectors are filled
+	  /*for(Int_t sf = 0; sf < scaling_arrayE.size(); sf++){
+	    if(mult > 0 && mult < 2 && scaling_arrayE[sf] > 0){
+	    cout << "****** " << sf << ", scaling factor = " << scaling_array[sf] << ", error = " << scaling_arrayE[sf] << endl; 
+	    }
+	    }*/
+	  
+	  //check if scaling and cal error from scaling = scaled_112Cd_binc * sqrt((del scaled_112Cd_binc/scaled_112Cd_binc)^2 + (del scalefactor/scalefactor))
+	  for(Int_t k = 0; k < scaling_array.size(); k++){
+	    if(-10000000 < scaling_array[k] && scaling_array[k] < 10000000){
+	      for(Int_t j = 0; j < vsecondary_histsbbb[barange]->GetNbinsY(); j++){		
+		//scaling and correcting error
+		Double_t binconttemp = vsecondary_histsbbb[barange]->GetBinContent(k,j,mult+1);
+		binconttemp = binconttemp * scaling_array[k];
+		Double_t binconttempError =  vsecondary_histsbbb[barange]->GetBinError(k,j,mult+1);
+		binconttempError = binconttempError * scaling_array[k];
+		Double_t error_scaling_sec = binconttemp * sqrt(pow((binconttempError/binconttemp),2) + pow(scaling_arrayE[k],2));
+		if(binconttemp > 0){
+		  vsecondary_histsbbb[barange]->SetBinContent(k,j,mult+1,binconttemp);
+		  vsecondary_histsbbb[barange]->SetBinError(k,j,mult+1,error_scaling_sec);
+		}
+	        
+		//checking a specific bin to see if the scaling is right; is the right bin been scaled with the correct scaling factor?	
+		//if(barange == 0 && (mult+1) ==2 && k == 900 && j == 62){
+		if(barange == 0 && (mult+1) ==2 && k == 0 && j == 2){
+		  //if(k > -1){
+		  Double_t bincontprim = vprimary_histsbbb[barange]->GetBinContent(k,j,mult+1);
+		  Double_t binconcheck = hsecondary_Pb208_Au->GetBinContent(k,j,mult+1);
+		  Double_t binconcheckscaled = vsecondary_histsbbb[barange]->GetBinContent(k,j,mult+1);
+		  cout << "******bin x,y,z = " << k << "," << j << "," << (mult+1) << ", prim bincon = " << bincontprim << ", error = " << vprimary_histsbbb[barange]->GetBinError(k,j,mult+1) << ", unscaled sec bincon = " <<binconcheck<< ", error = " << hsecondary_Pb208_Au->GetBinError(k,j,mult+1) <<  ", scaled sec bincon = "<<binconcheckscaled<< ", error = " << scaling_array[k]*hsecondary_Pb208_Au->GetBinError(k,j,mult+1) << ", scaling error = " << error_scaling_sec << ", scale factor = " << scaling_array[k] << ", scale factor error = " << scaling_arrayE[k] << endl;
+		}
+	      }
+	    }
+	  }     	  
+	  //make TGraph of scale factor vs mult for each esum range
+	  for(Int_t binnum = 0; binnum < checkbins.size(); binnum++){
+	    for(Int_t k = 0; k < scaling_array.size(); k++){
+	      if(-10000000 < scaling_array[k] && scaling_array[k] < 10000000 ){
+		if(k == checkbins[binnum]){
+		  Double_t bincnterrj = hprimary_sub->GetXaxis()->GetBinCenter(checkbins[binnum]);
+		  vgraph[barange][binnum]->SetPoint(mult-1,mult,scaling_array[k]);
+		  vgraph[barange][binnum]->Draw("AP*");
+		  //cout << "Esum range = " << ba_low[barange] << "-" << ba_high[barange] << " MeV, x (mult) = " << mult << ", y (scale factor) = " << scaling_array[k] << ", k = " << k << ", En = " << bincnterrj << endl;
+		}
+	      }
+	    } 
+	  }
+	}
+	vprimary_histsbbb[barange]->GetXaxis()->SetRangeUser(0.005,5e6);
+	vprimary_histsbbb[barange]->GetYaxis()->SetRangeUser(0.,20.);
+	vprimary_histsbbb[barange]->GetZaxis()->SetRangeUser(0.,20.);
+	vsecondary_histsbbb[barange]->GetXaxis()->SetRangeUser(0.005,5e6);
+	vsecondary_histsbbb[barange]->GetYaxis()->SetRangeUser(0.,20.);
+	vsecondary_histsbbb[barange]->GetZaxis()->SetRangeUser(0.,20.);
+	
+	//subtract Pb from 114Cd bib by bin and propagrate error:clean prim = cd_sub prim - scaled Pb  ==> A = x - y ==> (del A) = sqrt((del x)^2 + (del y)^2)
+	for(Int_t numofbinsx = 0; numofbinsx < hprimary_sub->GetNbinsX(); numofbinsx++){
+	  for(Int_t numofbinsy = 0; numofbinsy < hprimary_sub->GetNbinsY(); numofbinsy++){
+	    for(Int_t numofbinsz = 0; numofbinsz < hprimary_sub->GetNbinsZ(); numofbinsz++){
+	      //total error = sqrt((del 114Cd)^2 + (Pb208_scaling_error)^2)
+	      Double_t primbincont = vprimary_histsbbb[barange]->GetBinContent(numofbinsx,numofbinsy,numofbinsz);
+	      Double_t primbinconterr = vprimary_histsbbb[barange]->GetBinError(numofbinsx,numofbinsy,numofbinsz);
+	      Double_t secbincont = vsecondary_histsbbb[barange]->GetBinContent(numofbinsx,numofbinsy,numofbinsz);
+	      Double_t secbinconterr = vsecondary_histsbbb[barange]->GetBinError(numofbinsx,numofbinsy,numofbinsz);
+	      
+	      Double_t prim_minus_sec = primbincont - secbincont;
+	      Double_t prop_uncert_total = sqrt(pow(primbinconterr,2) + pow(secbinconterr,2));
+	      /*if(std::isnan(prim_minus_sec)){
+		prim_minus_sec = 0;
+		}
+		if(std::isnan(prop_uncert_total)){
+		prop_uncert_total = 0;
+		}*/
+	      vprimary_histsbbb[barange]->SetBinContent(numofbinsx,numofbinsy,numofbinsz,prim_minus_sec);
+	      vprimary_histsbbb[barange]->SetBinError(numofbinsx,numofbinsy,numofbinsz,prop_uncert_total);
+	      
+	      if(primbincont > 0 && numofbinsx <= 0  && numofbinsy <= 3){
+		//if(std::isnan(prop_uncert_total)){
+		//if(std::isnan(prim_minus_sec) || std::isnan(prop_uncert_total)){
+		cout << "%%%%******bin x,y,z = " << numofbinsx << "," << numofbinsy << "," << numofbinsz << ", prim bincont bf sub = " << primbincont << ", error = " << primbinconterr << ", scaled " << secondary[i] << "Pb bincont = " << secbincont << ", error = " << secbinconterr << ", af sub, prim bincont = " << prim_minus_sec << ", error = " << prop_uncert_total << endl;
+	      }
+	    }
+	  }
+	}
+	//vprimary_histsbbb[barange]->Add(vsecondary_histsbbb[barange],-1);
+	cout << endl;
+	
+	//errors after scatter (Pb) subtractraction ba_low
+	ofstream output_file3;
+	output_file3.open(Form("/data/lansce/analysis/yields/errortracking_after_208Pb_sub_for_Ba_range_%gpt%g_%gpt%g_MeV.txt",lowf,lows,highf,highs),ofstream::out);
+	for(Int_t numofbinsx = 0; numofbinsx < vprimary_histsbbb[barange]->GetNbinsX(); numofbinsx++){
+	  for(Int_t numofbinsy = 0; numofbinsy < vprimary_histsbbb[barange]->GetNbinsY(); numofbinsy++){
+	    for(Int_t numofbinsz = 0; numofbinsz < vprimary_histsbbb[barange]->GetNbinsZ(); numofbinsz++){
+	
+	      Double_t bincontentt =  vprimary_histsbbb[barange]->GetBinContent(numofbinsx,numofbinsy,numofbinsz);
+	      Double_t bincontenterr = vprimary_histsbbb[barange]->GetBinError(numofbinsx,numofbinsy,numofbinsz);
+	      //vprimerrors_bf_Cdsub[i][numofbins] = bincontenterr;
+	      Double_t bincontenterr_cal = sqrt(vprimary_histsbbb[barange]->GetBinContent(numofbinsx,numofbinsy,numofbinsz));
+	      //vprimerrors_bf_Cdsub_cal[i][numofbins] = bincontenterr_cal;
+
+	      Double_t bincontentt_sec =   vsecondary_histsbbb[barange]->GetBinContent(numofbinsx,numofbinsy,numofbinsz);
+	      Double_t bincontenterr_sec = vsecondary_histsbbb[barange]->GetBinError(numofbinsx,numofbinsy,numofbinsz);
+	      //vsecerrors[i][numofbins] = bincontent_sec;
+	      Double_t bincontenterr_sec_cal = sqrt(vsecondary_histsbbb[barange]->GetBinContent(numofbinsx,numofbinsy,numofbinsz));
+	      //vsecerrors_cal[i][numofbins] = bincontent_sec_cal;
+
+	      if(bincontentt < 0 || bincontentt > 0){ //if(bincontentt > 0){
+		if(numofbinsy <= 100){
+		  if(numofbinsz <= 6){
+		    output_file3 << "after all background subtractions, bin x,y,z = " << numofbinsx << "," << numofbinsy << "," << numofbinsz << ", prim bincont = " << bincontentt << ", error raw = " << bincontenterr << ", %raw = " << (bincontenterr/bincontentt)*100 << "%, error cal = " << bincontenterr_cal << ", %cal = " << (bincontenterr_cal/bincontentt)*100 << "%, sec " << secondary[i] << " bincont = " << bincontentt_sec << ", error raw = " << bincontenterr_sec << ", error cal = " << bincontenterr_sec_cal << endl;
+		  }
+		}
+	      }
+	    }
+	  }
+	}
+      }
+      cout << endl;
+
+      //scatter subtracted 3D for a range of multiplicities in different 3D histograms
+      /*for(Int_t multrange = 0; multrange < low_mult.size(); multrange++){
+	for(Int_t barange = 0; barange <  ba_low.size(); barange++){
+	Int_t index = ba_low.size()*multrange+barange;
+	vprimary_hists.push_back((TH3D*)hprimary_sub->Clone("hprimary_sub_pb")); 
+	vprimary_hists[index]->SetNameTitle(Form("hprimary_subpb_%d_%d_mult_%g_%g_MeV",low_mult[multrange],high_mult[multrange],ba_low[barange],ba_high[barange]),Form("hprimary_sub_pb_%d_%d_mult_%g_%g_MeV",low_mult[multrange],high_mult[multrange],ba_low[barange],ba_high[barange]));	
+	vsecondary_hists.push_back((TH3D*)hist3D_secondary[i]->Clone("hsecondary_Pb208_sub_pb"));
+	vsecondary_hists[index]->SetNameTitle(Form("hsecondary_subpb_%d_%d_mult_%g_%g_MeV",low_mult[multrange],high_mult[multrange],ba_low[barange],ba_high[barange]),Form("hsecondary_sub_pb_%d_%d_mult_%g_%g_MeV",low_mult[multrange],high_mult[multrange],ba_low[barange],ba_high[barange]));
+	  
+	//cout << "increment of hists " << index << endl;	  
+	vector<Double_t> scaling_array;
+	vector<Double_t> scaling_arrayE;
+	subtractpb(vprimary_hists[index],vsecondary_hists[index],low_mult[multrange],high_mult[multrange],ba_low[barange],ba_high[barange],scaling_array,scaling_arrayE);
+	for(Int_t k = 0; k < scaling_array.size(); k++){
+	if(-10000000 < scaling_array[k] && scaling_array[k] < 10000000 ){
+	for(Int_t j = 0; j < vsecondary_hists[index]->GetNbinsY(); j++){
+	for(Int_t mult = 1; mult < vsecondary_hists[index]->GetNbinsZ(); mult++){
+	Int_t binconttemp = vsecondary_hists[index]->GetBinContent(k,j,mult);
+	vsecondary_hists[index]->SetBinContent(k,j,mult,scaling_array[k]*binconttemp);
+	}
+	}
+	}
+	}
+	vprimary_hists[index]->Add(vsecondary_hists[index],-1);
+	}
+	}*/
+    }
+  } 
+  cout << endl;
+  c10000->cd();
+  c10000->cd();
+
+
+  //********************************diagnostics for background subtractions********************************
+  //cout << "*****Num of bins in Cd sub 3D , xyz = " << hprimary_sub->GetNbinsX() << " " <<  hprimary_sub->GetNbinsY() << " " <<  hprimary_sub->GetNbinsZ() << ", num of bins in clean 3D, xyz = " << vprimary_histsbbb[0]->GetNbinsX() << " " << vprimary_histsbbb[0]->GetNbinsY() << " " << vprimary_histsbbb[0]->GetNbinsZ() << endl;
+
+  //primary before and after Cd subtraction
+  TH3D *hprimary_beforesub,*hprimary_afterCdsub;
+  vector<TH2D*> vhprim_allsubtracted, vhsec_Pb208scaled;
+  TH2D *hprimary_beforesub2D,*hprimary_afterCdsub2D,*hprimary2D_allsubtracted, *hsecondary2D_Pb208scaled;
+  Double_t multprojlow = 3.0, multprojhigh = 7.0; //Double_t multprojlow = 2.0, multprojhigh = 5.0;
+
+  //hprimary_beforesub = (TH3D*)hprimary->Clone("hprimary_beforesub");
+  hprimary_beforesub = (TH3D*)hist3D_primary->Clone("hprimary_beforesub");
+  hprimary_beforesub->GetXaxis()->SetRangeUser(0.005,5e6);
+  hprimary_beforesub->GetYaxis()->SetRangeUser(0.,20.);
+  hprimary_beforesub->GetZaxis()->SetRangeUser(0.,20.);
+  hprimary_beforesub->GetZaxis()->SetRangeUser(multprojlow,multprojlow);
+  //hprimary_beforesub->SetTitle("; Neutron Energy [eV]; E_{sum} [MeV]");
+  hprimary_beforesub->SetTitle(";^{}E_{n} [eV];^{}E_{sum} [MeV]");
+  //hprimary_beforesub->GetXaxis()->SetLabelSize(0.055);
+  //hprimary_beforesub->GetYaxis()->SetLabelSize(0.055);
+  hprimary_beforesub->GetXaxis()->CenterTitle(true);
+  hprimary_beforesub->GetYaxis()->CenterTitle(true);
+  hprimary_beforesub2D = (TH2D*)hprimary_beforesub->Project3D("yx_primunsub");
+  hprimary_beforesub2D->SetNameTitle("hprimary_unsubtracted","hprimary_unsubtracted");
+
+  hprimary_afterCdsub = (TH3D*)hprimary_sub->Clone("hprimary_afterCdsub");
+  hprimary_afterCdsub->GetXaxis()->SetRangeUser(0.005,5e6);
+  hprimary_afterCdsub->GetYaxis()->SetRangeUser(0.,20.);
+  hprimary_afterCdsub->GetZaxis()->SetRangeUser(0.,20.);
+  hprimary_afterCdsub->GetZaxis()->SetRangeUser(multprojlow,multprojlow);
+  //hprimary_afterCdsub->SetTitle("; Neutron Energy [eV]; E_{sum} [MeV]");
+  hprimary_afterCdsub->SetTitle("; E_{n} [eV]; E_{sum} [MeV]");
+  hprimary_afterCdsub->GetXaxis()->CenterTitle(true);
+  hprimary_afterCdsub->GetYaxis()->CenterTitle(true);
+  hprimary_afterCdsub2D = (TH2D*)hprimary_afterCdsub->Project3D("yx_primCdsub");
+  hprimary_afterCdsub2D->SetNameTitle("hprimary_allCdsub","hprimary_allCdsub");
+
+  c10000->cd();
+  c10000->cd();
+  
+  //vector of TH1D and canvas for subtraction checks 
+  TH3D *hprim3D_unclean,*hprim3D_Cdsub,*hprim3D_clean;
+  TH2D *hprim2D_unclean,*hprim2D_Cdsub,*hprim2D_clean;
+  TH1D *hprim1D_unclean,*hprim1D_Cdsub,*hprim1D_clean;
+  TH3D *hsecondary3D;
+  TH2D *hsecondary2D;
+  TH1D *hsecondary1D;
+   
+  vector<TH1D*> vsecondaryhists;
+  vector<vector<vector<TH1D*>>> vhprim_unclean,vhprim_Cdsub,vhprim_clean,vhprim_cleanclone;
+  
+  vhprim_unclean.resize(Cd114_low.size());
+  vhprim_Cdsub.resize(Cd114_low.size());
+  vhprim_clean.resize(Cd114_low.size());
+  vhprim_cleanclone.resize(Cd114_low.size());
+  vhprim_yield.resize(Cd114_low.size());
+  for(Int_t qvwin = 0; qvwin < Cd114_low.size(); qvwin++){
+    vhprim_unclean[qvwin].resize(ba_low.size());
+    vhprim_Cdsub[qvwin].resize(ba_low.size());
+    vhprim_clean[qvwin].resize(ba_low.size());
+    vhprim_cleanclone[qvwin].resize(ba_low.size());
+    vhprim_yield[qvwin].resize(ba_low.size());
+    for(Int_t barange = 0; barange < ba_low.size(); barange++){
+      vhprim_unclean[qvwin][barange].resize(vmultlow.size());
+      vhprim_Cdsub[qvwin][barange].resize(vmultlow.size());
+      vhprim_clean[qvwin][barange].resize(vmultlow.size());
+      vhprim_cleanclone[qvwin][barange].resize(vmultlow.size());
+      vhprim_yield[qvwin][barange].resize(vmultlow.size());
+    }
+  }
+
+  //make vector of canvas
+  /*vector<vector<vector<TCanvas*>>> vecprim_unsub,vecprim_Cdsub,vecprim_clean,vecprim_comp;
+    vecprim_unsub.resize(Cd114_low.size(),vector<vector<TCanvas*>>(ba_low.size(),vector<TCanvas*>(vmultlow.size())));
+    vecprim_Cdsub.resize(Cd114_low.size(),vector<vector<TCanvas*>>(ba_low.size(),vector<TCanvas*>(vmultlow.size())));
+    vecprim_clean.resize(Cd114_low.size(),vector<vector<TCanvas*>>(ba_low.size(),vector<TCanvas*>(vmultlow.size())));
+    vecprim_comp.resize(Cd114_low.size(),vector<vector<TCanvas*>>(ba_low.size(),vector<TCanvas*>(vmultlow.size())));*/
+
+  for(Int_t qvwin = 0; qvwin < Cd114_low.size(); qvwin++){
+    for(Int_t barange = 0; barange < ba_low.size(); barange++){
+      for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+	/*TCanvas *cprim_raw = new TCanvas(Form("cprim_raw_%g_%g_MeV_%g_%g_MeV_%d_%d_mult",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1));
+	  TCanvas *cprim_Cdsub = new TCanvas(Form("cprim_Cdsub_%g_%g_MeV_%g_%g_MeV_%d_%d_mult",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1));
+	  TCanvas *cprim_clean = new TCanvas(Form("cprim_clean_%g_%g_MeV_%g_%g_MeV_%d_%d_mult",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1));
+	  TCanvas *cprim_comp = new TCanvas(Form("cprim_comp_%g_%g_MeV_%g_%g_MeV_%d_%d_mult",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1));
+	  vecprim_unsub.push_back(cprim_raw);
+	  vecprim_Cdsub.push_back(cprim_Cdsub);
+	  vecprim_clean.push_back(cprim_clean);
+	  vecprim_comp.push_back(cprim_comp);*/
+	vhprim_unclean[qvwin][barange][vmult] = new TH1D();
+	vhprim_Cdsub[qvwin][barange][vmult] = new TH1D();
+	vhprim_clean[qvwin][barange][vmult] = new TH1D();
+	vhprim_cleanclone[qvwin][barange][vmult] = new TH1D();
+	vhprim_yield[qvwin][barange][vmult] = new TH1D();
+
+	/*vecprim_unsub[qvwin][barange][vmult] = new TCanvas(Form("cprim_raw_%g_%g_MeV_%g_%g_MeV_%d_%d_mult",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1));
+	  vecprim_Cdsub[qvwin][barange][vmult] = new TCanvas(Form("cprim_Cdsub_%g_%g_MeV_%g_%g_MeV_%d_%d_mult",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1));
+	  vecprim_clean[qvwin][barange][vmult] = new TCanvas(Form("cprim_clean_%g_%g_MeV_%g_%g_MeV_%d_%d_mult",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1));
+	  vecprim_comp[qvwin][barange][vmult] = new TCanvas(Form("cprim_comp_%g_%g_MeV_%g_%g_MeV_%d_%d_mult",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1));*/
+      }
+    }
+  }
+
+  c10000->cd();
+  c10000->cd();
+
+  //2d vector of canvas
+  vector<vector<TCanvas*>> vecprim_comp;
+  vecprim_comp.resize(Cd114_low.size(),vector<TCanvas*>(ba_low.size(),new TCanvas()));
+  for(Int_t qvwin = 0; qvwin < Cd114_low.size(); qvwin++){
+    for(Int_t barange = 0; barange < ba_low.size(); barange++){
+      vecprim_comp[qvwin][barange] = new TCanvas(Form("cprim_comp_%g_%g_MeV_%g_%g_MeV",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange]));
+    }
+  }
+
+  c10000->cd();
+  c10000->cd();
+
+  //single canvasses
+  TCanvas *hcprim_raw = new TCanvas("hcprim_raw","Campare_raw_spectra_for_diff_qvalue_win_Ba_range_Mult_range");
+  TCanvas *hcprim_Cdsub = new TCanvas("hcprim_Cdsub","Campare_Cdsub_spectra_for_diff_qvalue_win_Ba_range_Mult_range");
+  TCanvas *hcprim_clean = new TCanvas("hcprim_clean","Campare_clean_spectra_for_diff_qvalue_win_Ba_range_Mult_range");
+  TCanvas *hcprim_comp_clean_to_112 = new TCanvas("hcprim_comp_clean_to_112","Campare_clean_spectra_to_Cd112");
+  TCanvas *hcprim_comp_clean_to_113 = new TCanvas("hcprim_comp_clean_to_113","Campare_clean_spectra_to_Cd113");
+  TCanvas *hcprim_comp_clean_to_112_and_113 = new TCanvas("hcprim_comp_clean_to_112_and_113","Campare_clean_spectra_to_Cd112_and_Cd113");
+  TCanvas *htemp_yield = new TCanvas("htemp_yield","htemp_yield");
+
+  //compare unsubtracted, cd-subtracted and clean 1Ds and check yield shape to see where to end the cross section on the neutron axis
+  for(Int_t qvwin = 0; qvwin < Cd114_low.size(); qvwin++){
+    for(Int_t barange = 0; barange < ba_low.size(); barange++){
+      for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+	hprim3D_unclean = (TH3D*)hist3D_primary->Clone(Form("hprim_raw_%g_%g_MeV_%g_%g_MeV_%d_%d_mult",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1));
+	hprim3D_unclean->GetZaxis()->SetRangeUser(vmultlow[vmult],vmulthigh[vmult]);
+	hprim2D_unclean = (TH2D*)hprim3D_unclean->Project3D(Form("yx_%d_raw",qvwin));
+	hprim1D_unclean = hprim2D_unclean->ProjectionX(Form("hprim_raw1D_%g_%g_MeV_%g_%g_MeV_%d_%d_mult",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1),Cd114lowbin[qvwin],Cd114highbin[qvwin]);
+	vhprim_unclean[qvwin][barange][vmult] = hprim1D_unclean;                       //yield in En
+
+	hprim3D_Cdsub = (TH3D*)hprimary_sub->Clone(Form("hprim_Cdsub_%g_%g_MeV_%g_%g_MeV_%d_%d_mult",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1));
+	hprim3D_Cdsub->GetZaxis()->SetRangeUser(0.0,20.0);            //this line and the next ensures that the sub 3D shows all mults and En before projections
+	hprim3D_Cdsub->GetXaxis()->SetRangeUser(0.005,5e6);
+	hprim3D_Cdsub->GetZaxis()->SetRangeUser(vmultlow[vmult],vmulthigh[vmult]);
+	hprim2D_Cdsub = (TH2D*)hprim3D_Cdsub->Project3D(Form("yx_%d_Cdsub",qvwin));
+	hprim1D_Cdsub = hprim2D_Cdsub->ProjectionX(Form("hprim_Cdsub1D_%g_%g_MeV_%g_%g_MeV_%d_%d_mult",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1),Cd114lowbin[qvwin],Cd114highbin[qvwin]);
+	//vhprim_Cdsub.push_back(hprim1D_Cdsub);
+	vhprim_Cdsub[qvwin][barange][vmult] = hprim1D_Cdsub;
+
+	hprim3D_clean = (TH3D*)vprimary_histsbbb[barange]->Clone(Form("hprim_clean_%g_%g_MeV_%g_%g_MeV_%d_%d_mult",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1));
+	hprim3D_clean->GetZaxis()->SetRangeUser(0.0,20.0);
+	hprim3D_clean->GetXaxis()->SetRangeUser(0.005,5e6);
+	hprim3D_clean->GetZaxis()->SetRangeUser(vmultlow[vmult],vmulthigh[vmult]);
+	hprim2D_clean = (TH2D*)hprim3D_clean->Project3D(Form("yx_%d_clean",qvwin));
+	hprim1D_clean = hprim2D_clean->ProjectionX(Form("hprim_clean1D_%g_%g_MeV_%g_%g_MeV_%d_%d_mult",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1),Cd114lowbin[qvwin],Cd114highbin[qvwin]);
+	//vhprim_clean.push_back(hprim1D_clean);
+	vhprim_clean[qvwin][barange][vmult] = hprim1D_clean;              //for diagnostics, not uselful after that
+	vhprim_cleanclone[qvwin][barange][vmult] = hprim1D_clean;         //for future use if needed
+	vhprim_yield[qvwin][barange][vmult] = hprim1D_clean;              //to be passed to main for cross section calculations
+      }
+    }
+  }
+ 
+  c10000->cd();
+  c10000->cd();
+
+  //secondaries
+  for(Int_t i = 0; i < hist3D_secondary.size(); i++){
+    for(Int_t qvwin = 0; qvwin < Cd114_low.size(); qvwin++){
+      for(Int_t barange = 0; barange < ba_low.size(); barange++){
+	for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+	  hsecondary3D = (TH3D*)hist3D_secondary[i]->Clone(Form("hsecondary3D%d_%g_%g_MeV_%g_%g_MeV_%d_%d_mult",secondary[i],Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1));
+	  hsecondary3D->GetZaxis()->SetRangeUser(0.0,20.0);
+	  hsecondary3D->GetXaxis()->SetRangeUser(0.005,5e6);
+	  hsecondary3D->GetZaxis()->SetRangeUser(vmultlow[vmult],vmulthigh[vmult]);
+	  hsecondary2D = (TH2D*)hsecondary3D->Project3D(Form("yx_%d",secondary[i]));
+	  hsecondary1D = hsecondary2D->ProjectionX(Form("hsecondary1D%d_%g_%g_MeV_%g_%g_MeV_%d_%d_mult",secondary[i],Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1));
+	  vsecondaryhists.push_back(hsecondary1D);
+	}
+      }
+    }
+  }
+
+  c10000->cd();
+  c10000->cd();
+
+  //compare unsubtracted for various qvalue windows, Ba ranges and multiplicities
+  //unclean primary: compare for various qvalue windows, Ba ranges and multiplicities
+  Int_t colorval = 1;
+  auto *legend1 = new TLegend(0.1,0.7,0.28,0.9);
+  hcprim_raw->cd();
+  gPad->SetLogx();
+  gPad->SetLogy();
+  for(Int_t qvwin = 0; qvwin < Cd114_low.size(); qvwin++){
+    for(Int_t barange = 0; barange < ba_low.size(); barange++){
+      for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+	//vhprim_unclean[qvwin][barange][vmult]->SetLineColor(qvwin+barange+vmult+3);
+	if(colorval == 10){
+	  colorval = colorval + 3;
+	}
+	vhprim_unclean[qvwin][barange][vmult]->SetLineColor(colorval);
+	vhprim_unclean[qvwin][barange][vmult]->SetLineWidth(2);
+	colorval++;
+	if(qvwin == 0){
+	  vhprim_unclean[qvwin][barange][vmult]->Draw("hist");
+	}else{
+	  vhprim_unclean[qvwin][barange][vmult]->Draw("hist same");
+	} 
+      }
+    }
+  }
+  colorval = 1;
+  for(Int_t qvwin = 0; qvwin < Cd114_low.size(); qvwin++){
+    for(Int_t barange = 0; barange < ba_low.size(); barange++){
+      for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+	if(colorval == 10){
+	  colorval = colorval + 3;
+	}
+	legend1->AddEntry(vhprim_unclean[qvwin][barange][vmult],Form("vhprim_unclean_%g_%g_MeV_%g_%g_MeV_%d_%d_mult_%d0",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1,colorval), "l");
+	colorval++;
+      } 
+    }
+  }
+  legend1->Draw();
+
+  c10000->cd();
+  c10000->cd();
+  
+  //Cd-subtracted primary: compare for various qvalue windows, Ba ranges and multiplicities
+  colorval = 1;
+  auto *legend2 = new TLegend(0.1,0.7,0.28,0.9);
+  hcprim_Cdsub->cd();
+  gPad->SetLogx();
+  gPad->SetLogy();
+  for(Int_t qvwin = 0; qvwin < Cd114_low.size(); qvwin++){
+    for(Int_t barange = 0; barange < ba_low.size(); barange++){
+      for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+	if(colorval == 10){
+	  colorval = colorval + 3;
+	}
+	vhprim_Cdsub[qvwin][barange][vmult]->SetLineColor(colorval);
+	vhprim_Cdsub[qvwin][barange][vmult]->SetLineWidth(2);
+	colorval++;
+	if(qvwin == 0){
+	  vhprim_Cdsub[qvwin][barange][vmult]->Draw("hist");
+	}else{
+	  vhprim_Cdsub[qvwin][barange][vmult]->Draw("hist same");
+	}  
+      }
+    }
+  }
+  colorval = 1;
+  for(Int_t qvwin = 0; qvwin < Cd114_low.size(); qvwin++){
+    for(Int_t barange = 0; barange < ba_low.size(); barange++){
+      for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+	if(colorval == 10){
+	  colorval = colorval + 3;
+	}
+	legend2->AddEntry(vhprim_Cdsub[qvwin][barange][vmult],Form("vhprim_Cdsub_%g_%g_MeV_%g_%g_MeV_%d_%d_mult_%d0",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1,colorval), "l");
+	colorval++;
+      } 
+    }
+  }
+  legend2->Draw();
+
+  c10000->cd();
+  c10000->cd();
+
+  //Clean primary: compare for various qvalue windows, Ba ranges and multiplicities
+  colorval = 1;
+  auto *legend3 = new TLegend(0.1,0.7,0.28,0.9);
+  hcprim_clean->cd();
+  gPad->SetLogx();
+  gPad->SetLogy();
+  for(Int_t qvwin = 0; qvwin < Cd114_low.size(); qvwin++){
+    for(Int_t barange = 0; barange < ba_low.size(); barange++){
+      for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+	if(colorval == 10){
+	  colorval = colorval + 3;
+	}
+	vhprim_clean[qvwin][barange][vmult]->SetLineColor(colorval);
+	vhprim_clean[qvwin][barange][vmult]->SetLineWidth(2);
+	colorval++;
+	if(qvwin == 0){
+	  vhprim_clean[qvwin][barange][vmult]->Draw("hist");
+	}else{
+	  vhprim_clean[qvwin][barange][vmult]->Draw("hist same");
+	}  
+      }
+    }
+  }
+  colorval = 1;
+  for(Int_t qvwin = 0; qvwin < Cd114_low.size(); qvwin++){
+    for(Int_t barange = 0; barange < ba_low.size(); barange++){
+      for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+	if(colorval == 10){
+	  colorval = colorval + 3;
+	}
+	legend3->AddEntry(vhprim_clean[qvwin][barange][vmult],Form("vhprim_clean_%g_%g_MeV_%g_%g_MeV_%d_%d_mult_%d0",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1,colorval), "l");
+	colorval++;
+      } 
+    }
+  }
+  legend3->Draw();
+ 
+  c10000->cd();
+  c10000->cd();
+
+  colorval = 1;
+  //comparing raw, Cd-sub and clean primary for various qvalue windows, Ba ranges and multiplicities
+  auto *legend4 = new TLegend(0.1,0.7,0.28,0.9);
+  for(Int_t qvwin = 0; qvwin < Cd114_low.size(); qvwin++){
+    for(Int_t barange = 0; barange < ba_low.size(); barange++){
+      vecprim_comp[qvwin][barange]->cd();
+      for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+	//vecprim_comp[qvwin][barange]->cd();
+	gPad->SetLogx();
+	gPad->SetLogy();
+	if(colorval == 10){
+	  colorval = colorval + 3;
+	}
+	vhprim_unclean[qvwin][barange][vmult]->SetLineColor(colorval);
+	vhprim_unclean[qvwin][barange][vmult]->SetLineWidth(2);
+	vhprim_Cdsub[qvwin][barange][vmult]->SetLineColor(colorval);
+	vhprim_Cdsub[qvwin][barange][vmult]->SetLineWidth(2);
+	vhprim_clean[qvwin][barange][vmult]->SetLineColor(colorval);
+	vhprim_clean[qvwin][barange][vmult]->SetLineWidth(2);
+	colorval++;
+	vhprim_unclean[qvwin][barange][vmult]->Draw("hist");
+	vhprim_Cdsub[qvwin][barange][vmult]->Draw("hist same");
+	vhprim_clean[qvwin][barange][vmult]->Draw("hist same");
+	/*if(qvwin == 0){
+	  vhprim_unclean[qvwin][barange][vmult]->Draw("hist");
+	  }else{
+	  vhprim_unclean[qvwin][barange][vmult]->Draw("hist same");
+	  vhprim_Cdsub[qvwin][barange][vmult]->Draw("hist same");
+	  vhprim_clean[qvwin][barange][vmult]->Draw("hist same");
+	  }*/ 
+      }
+    }
+  }
+  colorval = 1;
+  for(Int_t qvwin = 0; qvwin < Cd114_low.size(); qvwin++){
+    for(Int_t barange = 0; barange < ba_low.size(); barange++){
+      for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+	if(colorval == 10){
+	  colorval = colorval + 3;
+	}
+	legend4->AddEntry(vhprim_unclean[qvwin][barange][vmult],Form("vhprim_unclean_%g_%g_MeV_%g_%g_MeV_%d_%d_mult_%d0",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1,colorval), "l");
+	legend4->AddEntry(vhprim_Cdsub[qvwin][barange][vmult],Form("vhprim_Cdsub_%g_%g_MeV_%g_%g_MeV_%d_%d_mult_%d0",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1,colorval), "l");
+	legend4->AddEntry(vhprim_clean[qvwin][barange][vmult],Form("vhprim_clean_%g_%g_MeV_%g_%g_MeV_%d_%d_mult_%d0",Cd114_low[qvwin],Cd114_high[qvwin],ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1,colorval), "l");
+	colorval++;
+      } 
+    }
+  }
+  legend4->Draw();
+
+  c10000->cd();
+  c10000->cd();
+
+  //choose temporal yield and compare to secondary to see how subtraction did
+  cout << "names of histograms for identification ..." << endl;
+  //get name of clean primaries
+  for(Int_t qvwin = 0; qvwin < Cd114_low.size(); qvwin++){
+    for(Int_t barange = 0; barange < ba_low.size(); barange++){
+      for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+	cout << qvwin << "," << barange << "," << vmult << ", name of prim hist = " << vhprim_clean[qvwin][barange][vmult]->GetName() << endl;
+      }
+    }
+  }
+  cout << endl << endl;
+  //get the secondary to use
+  for(Int_t i = 0; i < vsecondaryhists.size(); i++){
+    cout << i << ", name of sec hist = " << vsecondaryhists[i]->GetName() << endl;
+  }
+
+  //all to 112
+  auto *legend5 = new TLegend(0.1,0.7,0.28,0.9);
+  hcprim_comp_clean_to_112->cd();
+  gPad->SetLogx();
+  gPad->SetLogy();
+
+  vhprim_unclean[1][0][1]->SetLineColor(kBlue);
+  vhprim_unclean[1][0][1]->SetLineWidth(2);
+  vhprim_Cdsub[1][0][1]->SetLineColor(kGreen);
+  vhprim_Cdsub[1][0][1]->SetLineWidth(2);
+  vhprim_clean[1][0][1]->SetLineColor(kBlack);
+  vhprim_clean[1][0][1]->SetLineWidth(2);
+  vsecondaryhists[3]->SetLineColor(kRed);
+  vsecondaryhists[3]->SetLineWidth(2);
+
+  vhprim_unclean[1][0][1]->Draw("hist");
+  vhprim_Cdsub[1][0][1]->Draw("hist same");
+  vhprim_clean[1][0][1]->Draw("hist same");
+  vsecondaryhists[3]->Draw("hist same");
+
+  legend5->AddEntry(vhprim_unclean[1][0][1],"vhprim_unclean_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult","l");
+  legend5->AddEntry(vhprim_Cdsub[1][0][1],"vhprim_Cdsub_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult","l");
+  legend5->AddEntry(vhprim_clean[1][0][1],"vhprim_clean_temp_yield_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult","l");
+  legend5->AddEntry(vsecondaryhists[3],"Cd112_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult","l");
+  legend5->Draw();
+  gPad->Modified();
+  gPad->Update();
+ 
+  c10000->cd();
+  c10000->cd();
+
+  //all to 113
+  auto *legend6 = new TLegend(0.1,0.7,0.28,0.9);
+  hcprim_comp_clean_to_113->cd();
+  gPad->SetLogx();
+  gPad->SetLogy();
+
+  vsecondaryhists[13]->SetLineColor(kCyan);
+  vsecondaryhists[13]->SetLineWidth(2);
+
+  vhprim_unclean[1][0][1]->Draw("hist");
+  vhprim_Cdsub[1][0][1]->Draw("hist same");
+  vhprim_clean[1][0][1]->Draw("hist same");
+  vsecondaryhists[13]->Draw("hist same");
+
+  legend6->AddEntry(vhprim_unclean[1][0][1],"vhprim_unclean_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult","l");
+  legend6->AddEntry(vhprim_Cdsub[1][0][1],"vhprim_Cdsub_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult","l");
+  legend6->AddEntry(vhprim_clean[1][0][1],"vhprim_clean_temp_yield_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult","l");
+  legend6->AddEntry(vsecondaryhists[13],"Cd113_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult","l");
+  legend6->Draw();
+  gPad->Modified();
+  gPad->Update();
+
+
+  c10000->cd();
+  c10000->cd();
+
+  //all to 112 and 113
+  auto *legend7 = new TLegend(0.1,0.7,0.28,0.9);
+  hcprim_comp_clean_to_112_and_113->cd();
+  gPad->SetLogx();
+  gPad->SetLogy();
+
+  vhprim_unclean[1][0][1]->Draw("hist");
+  vhprim_Cdsub[1][0][1]->Draw("hist same");
+  vhprim_clean[1][0][1]->Draw("hist same");
+  vsecondaryhists[3]->Draw("hist same");
+  vsecondaryhists[13]->Draw("hist same");
+
+  legend7->AddEntry(vhprim_unclean[1][0][1],"vhprim_unclean_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult","l");
+  legend7->AddEntry(vhprim_Cdsub[1][0][1],"vhprim_Cdsub_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult","l");
+  legend7->AddEntry(vhprim_clean[1][0][1],"vhprim_clean_temp_yield_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult","l");
+  legend7->AddEntry(vsecondaryhists[3],"Cd112_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult","l");
+  legend7->AddEntry(vsecondaryhists[13],"Cd113_5.1_5.8_MeV_7.5_9.5_MeV_2_6_mult","l");
+  legend7->Draw();
+
+  c10000->cd();
+  c10000->cd();
+
+  //yield
+  htemp_yield->cd();
+  gPad->SetLogx();
+  gPad->SetLogy();
+  vhprim_clean[1][0][1]->Draw("hist");
+  gPad->Update();
+
+  c10000->cd();
+  c10000->cd();
+  
+  //more yield diagnostics
+  /*for(Int_t barange = 0; barange <  ba_low.size(); barange++){
+    Double_t lowf = trunc(ba_low[barange]);
+    Double_t lowdiff = ba_low[barange] - lowf;
+    Double_t lows = 10 * lowdiff;
+    Double_t highf = trunc(ba_high[barange]);
+    Double_t highdiff = ba_high[barange] - highf;
+    Double_t highs = 10 * highdiff;
+
+    vprimary_histsbbb[barange]->GetXaxis()->SetRangeUser(0.005,5e6);
+    vprimary_histsbbb[barange]->GetYaxis()->SetRangeUser(0.,20.);
+    vprimary_histsbbb[barange]->GetZaxis()->SetRangeUser(0.,20.);
+    vprimary_histsbbb[barange]->GetZaxis()->SetRangeUser(multprojlow,multprojhigh);
+    hprimary2D_allsubtracted = (TH2D*)vprimary_histsbbb[barange]->Project3D(Form("yx_%d_primsub",barange));
+    hprimary2D_allsubtracted->SetNameTitle(Form("hprimary2D_allsubtracted_%gpt%g_%gpt%g",lowf,lows,highf,highs),Form("hprimary2D_allsubtracted_%gpt%g_%gpt%g",lowf,lows,highf,highs));
+    //hprimary2D_allsubtracted->GetZaxis()->SetRangeUser(multprojlow,multprojhigh);
+    hprimary2D_allsubtracted->SetTitle("; Neutron Energy [eV]; Esum [MeV]");
+    hprimary2D_allsubtracted->GetXaxis()->CenterTitle(true);
+    hprimary2D_allsubtracted->GetYaxis()->CenterTitle(true);
+    vhprim_allsubtracted.push_back(hprimary2D_allsubtracted);
+
+    vsecondary_histsbbb[barange]->GetXaxis()->SetRangeUser(0.005,5e6);
+    vsecondary_histsbbb[barange]->GetYaxis()->SetRangeUser(0.,20.);
+    vsecondary_histsbbb[barange]->GetZaxis()->SetRangeUser(0.,20.);
+    vsecondary_histsbbb[barange]->GetZaxis()->SetRangeUser(multprojlow,multprojhigh);
+    hsecondary2D_Pb208scaled = (TH2D*)vsecondary_histsbbb[barange]->Project3D(Form("yx_%d_sec",barange));
+    hsecondary2D_Pb208scaled->SetNameTitle(Form("hsecondary2D_Pb208scaled_%gpt%g_%gpt%g",lowf,lows,highf,highs),Form("hsecondary2D_Pb208scaled_%gpt%g_%gpt%g",lowf,lows,highf,highs));
+    //hsecondary2D_Pb208scaled->GetZaxis()->SetRangeUser(multprojlow,multprojhigh);
+    hsecondary2D_Pb208scaled->SetTitle("; Neutron Energy [eV]; Esum [MeV]");
+    hsecondary2D_Pb208scaled->GetXaxis()->CenterTitle(true);
+    hsecondary2D_Pb208scaled->GetYaxis()->CenterTitle(true);
+    vhsec_Pb208scaled.push_back(hsecondary2D_Pb208scaled);
+    }*/
+
+
+  //*****************************diagnostic plots for yield shape**************************************
+  //.1 check quality of bin by bin multiplicity scaling and subtraction to see the multiplicities to include in final esum
+  /*for(Int_t barange = 0; barange <  ba_low.size(); barange++){
+    hprimary_sub->GetXaxis()->SetRangeUser(0.005,5e6);
+    hprimary_sub->GetYaxis()->SetRangeUser(0.,20.);
+    hprimary_sub->GetZaxis()->SetRangeUser(0.,20.);
+    vprimary_histsbbb[barange]->GetXaxis()->SetRangeUser(0.005,5e6);
+    vprimary_histsbbb[barange]->GetYaxis()->SetRangeUser(0.,20.);
+    vprimary_histsbbb[barange]->GetZaxis()->SetRangeUser(0.,20.);
+    vsecondary_histsbbb[barange]->GetXaxis()->SetRangeUser(0.005,5e6);
+    vsecondary_histsbbb[barange]->GetYaxis()->SetRangeUser(0.,20.);
+    vsecondary_histsbbb[barange]->GetZaxis()->SetRangeUser(0.,20.);
+    for(int mult = 0; mult < hprimary_sub->GetNbinsZ(); mult++){ 
+    hprimary_sub->GetZaxis()->SetRangeUser(mult,mult+1);
+    vprimary_histsbbb[barange]->GetZaxis()->SetRangeUser(mult,mult+1);
+    vsecondary_histsbbb[barange]->GetZaxis()->SetRangeUser(mult,mult+1);
+    for(Int_t Engate = 0; Engate < vEnlow.size(); Engate++){
+    hprimary_sub->GetXaxis()->SetRangeUser(Enlowbin[Engate],Enhighbin[Engate]);
+    vprimary_histsbbb[barange]->GetXaxis()->SetRangeUser(Enlowbin[Engate],Enhighbin[Engate]);
+    vsecondary_histsbbb[barange]->GetXaxis()->SetRangeUser(Enlowbin[Engate],Enhighbin[Engate]);
+
+    vprimbf[barange][mult][Engate] = (TH1D*)hprimary_sub->Project3D(Form("y_%d_%d_%d",barange,mult,Engate));
+    vprimbf[barange][mult][Engate]->SetNameTitle(Form("hprimary_bf_%g_%g_MeV_%d_%d_mult_%g_%g_eV",ba_low[barange],ba_high[barange],mult,mult+1,vEnlow[Engate],vEnhigh[Engate]),Form("hprimary_bf_%g_%g_MeV_%d_%d_mult_%g_%g_eV",ba_low[barange],ba_high[barange],mult,mult+1,vEnlow[Engate],vEnhigh[Engate]));
+    vprimaf[barange][mult][Engate] = (TH1D*)vprimary_histsbbb[barange]->Project3D(Form("y_%d_%d_%d",barange,mult,Engate));
+    vprimaf[barange][mult][Engate]->SetNameTitle(Form("hprimary_af_%g_%g_MeV_%d_%d_mult_%g_%g_eV",ba_low[barange],ba_high[barange],mult,mult+1,vEnlow[Engate],vEnhigh[Engate]),Form("hprimary_af_%g_%g_MeV_%d_%d_mult_%g_%g_eV",ba_low[barange],ba_high[barange],mult,mult+1,vEnlow[Engate],vEnhigh[Engate]));
+    vpbscaled[barange][mult][Engate] = (TH1D*)vsecondary_histsbbb[barange]->Project3D(Form("y_%d_%d_%d",barange,mult,Engate));
+    vpbscaled[barange][mult][Engate]->SetNameTitle(Form("hpbscaled_%g_%g_MeV_%d_%d_mult_%g_%g_eV",ba_low[barange],ba_high[barange],mult,mult+1,vEnlow[Engate],vEnhigh[Engate]),Form("hpbscaled_%g_%g_MeV_%d_%d_mult_%g_%g_eV",ba_low[barange],ba_high[barange],mult,mult+1,vEnlow[Engate],vEnhigh[Engate]));
+
+    //vprimbf[barange][mult][Engate]->SetLineColor(kRed);
+    //vprimbf[barange][mult][Engate]->SetLineWidth(2);
+    //vprimaf[barange][mult][Engate]->SetLineColor(kBlue);
+    //vprimaf[barange][mult][Engate]->SetLineWidth(2);
+    //vpbscaled[barange][mult][Engate]->SetLineColor(kGreen);
+    //vpbscaled[barange][mult][Engate]->SetLineWidth(2);
+    vprimbf[barange][mult][Engate]->SetLineColor(kBlack);
+    vprimbf[barange][mult][Engate]->SetLineWidth(2);
+    vprimaf[barange][mult][Engate]->SetLineColor(kBlue);
+    vprimaf[barange][mult][Engate]->SetLineWidth(2);
+    vpbscaled[barange][mult][Engate]->SetLineColor(kRed);
+    vpbscaled[barange][mult][Engate]->SetLineWidth(2);
+
+    vpbscaled[barange][mult][Engate]->SetTitle("; Esum [MeV]; Counts/100 keV");
+    vpbscaled[barange][mult][Engate]->GetXaxis()->CenterTitle(true);
+    vpbscaled[barange][mult][Engate]->GetYaxis()->CenterTitle(true);
+
+    //draw unsubtracted, yield and scaled Pb
+    subdiagnostics[barange][mult][Engate]->cd();
+    gPad->SetLogy();
+    vpbscaled[barange][mult][Engate]->Draw("hist");
+    vprimbf[barange][mult][Engate]->Draw("histsame");
+    vprimaf[barange][mult][Engate]->Draw("histsame");
+    subdiagnostics[barange][mult][Engate]->Update();
+    } 
+    }
+    }  
+    //draw only yield
+    TLine *lyn1 = new TLine(4.0,0.0,10.0,0.0);
+    lyn1->SetLineColor(kRed);
+    lyn1->SetLineWidth(2);
+    for(Int_t barange = 0; barange <  ba_low.size(); barange++){
+    for(int mult = 0; mult < hprimary_sub->GetNbinsZ(); mult++){ 
+    for(Int_t Engate = 0; Engate < vEnlow.size(); Engate++){
+    yielddiagnostics[barange][mult][Engate]->cd();
+    vprimaf[barange][mult][Engate]->GetXaxis()->SetRangeUser(4,10);
+    vprimaf[barange][mult][Engate]->Draw("hists");
+    lyn1->Draw("same");
+    yielddiagnostics[barange][mult][Engate]->Update();
+    }
+    }
+    }
+    //for slide show in script
+    for(Int_t barange = 0; barange <  ba_low.size(); barange++){ 
+    Double_t lowf = trunc(ba_low[barange]);
+    Double_t lowdiff = ba_low[barange] - lowf;
+    Double_t lows = 10 * lowdiff;
+    Double_t highf = trunc(ba_high[barange]);
+    Double_t highdiff = ba_high[barange] - highf;
+    Double_t highs = 10 * highdiff;
+    for(int mult = 0; mult < hprimary_sub->GetNbinsZ(); mult++){ 
+    if(mult > 0 && mult <= 7){
+    vprimary_histsbbb[barange]->GetZaxis()->SetRangeUser(mult,mult+1);
+    for(Int_t Engate = 0; Engate < hprimary_sub->GetNbinsX(); Engate++){
+    Double_t bincenter = hprimary_sub->GetXaxis()->GetBinCenter(Engate);
+    vprimary_histsbbb[barange]->GetXaxis()->SetRangeUser(Engate,Engate+1);
+    vprimaf_slides[barange][mult][Engate] = (TH1D*)vprimary_histsbbb[barange]->Project3D(Form("y_%d_%d_%d",barange,mult,Engate));
+    vprimaf_slides[barange][mult][Engate]->SetNameTitle(Form("hprimary_af_slide_%gpt%g_%gpt%g_MeV_%d_%d_mult_%d_bin",lowf,lows,highf,highs,mult,mult+1,Engate),Form("hprimary_af_slide_%gpt%g_%gpt%g_MeV_%d_%d_mult_%d_bin",lowf,lows,highf,highs,mult,mult+1,Engate));
+    vprimaf_slides[barange][mult][Engate]->GetXaxis()->SetRangeUser(4,10);
+    }
+    }
+    }
+    }*/
+  //the slides showed that the subtracted did well to the 7.5 to 9.5 MeV Esum range and multiplicies 2-5; therefore to compare the outcome of the subtractions with raw, data, cd subtracted 114Cd, Scaled Pb208 and "clean" 114Cd
+  //*** all multiplicities
+  //primary histograms before subtraction
+  /*hprimary_yx  = (TH2D*)hprimary->Project3D("yx"); 
+  //Q-value cut to get 1D projectionX
+  Int_t Cd114_lowbin = EsumAxis->FindBin(Cd114_low);
+  Int_t Cd114_highbin = EsumAxis->FindBin(Cd114_high);
+  hprimary_yx_projx = hprimary_yx->ProjectionX("hprimary_yx_projx",Cd114_lowbin,Cd114_highbin);
+  //Make a 1D projection to get the Ba peaks 1D projectionY
+  Int_t Enlowbound = EnAxis->FindBin(lower_bound);
+  Int_t Enhighbound = EnAxis->FindBin(upper_bound);
+  hprimary_yx_projy = hprimary_yx->ProjectionY("hprimary_yx_projy",Enlowbound,Enhighbound);
+  //primary histograms after Cd subtraction
+  hprimary_sub_yx  = (TH2D*)hprimary_sub->Project3D("yx");
+  hprimary_sub_yx_projx = hprimary_sub_yx->ProjectionX("hprimary_sub_yx_projx",Cd114_lowbin,Cd114_highbin);
+  hprimary_sub_yx_projy = hprimary_sub_yx->ProjectionY("hprimary_sub_yx_projy",Enlowbound,Enhighbound);
+  //secondary histograms
+  for(int i = 0; i < secondary.size(); i++){
+  hsecondary_yx = (TH2D*)hist3D_secondary[i]->Project3D(Form("yx_%d_2D",secondary[i]));
+  hsecondary_yx_projx = hsecondary_yx->ProjectionX(Form("hsecondary_%d_yx_projx",secondary[i]),Cd114_lowbin,Cd114_highbin);
+  hsecondary_yx_projy = hsecondary_yx->ProjectionY(Form("hsecondary_%d_yx_projy",secondary[i]),Enlowbound,Enhighbound); 
+  secondary2D.push_back(hsecondary_yx);
+  secondary1D_projx.push_back(hsecondary_yx_projx);
+  secondary1D_projy.push_back(hsecondary_yx_projy);
+  }*/
+
+c10000->cd();
+c10000->cd();
+
+//2. check the right bpd to use beyond 10 keV (checks done at 400 keV)
+vector<Int_t> vrebinfactor = {1,2,4,10,20}, binsperdec = {200,100,50,20,10};
+vector<TH3D*> hprim_binsize;
+Double_t Enenergy1eV = 1., Enenergy10eV = 10., Enenergy100eV = 100., Enenergy400keV = 400000.;
+
+for(Int_t i = 0; i < vrebinfactor.size(); i++){
+  TH3D *hprimary_rawhist = (TH3D*)hist3D_primary->Clone(Form("hprimary_raw_%d_bpd",binsperdec[i]));
+  hprimary_rawhist->RebinX(vrebinfactor[i]);
+  TAxis *Enaxisss = hprimary_rawhist->GetXaxis();
+  /*Int_t binat1eV = Enaxisss->FindBin(1.);
+    Int_t binat10eV = Enaxisss->FindBin(10.);
+    Int_t binat100eV = Enaxisss->FindBin(100.);
+    Int_t binat400keV = Enaxisss->FindBin(400000.);*/
+  Int_t binat1eV = Enaxisss->FindBin(Enenergy1eV);
+  Int_t binat10eV = Enaxisss->FindBin(Enenergy10eV);
+  Int_t binat100eV = Enaxisss->FindBin(Enenergy100eV);
+  Int_t binat400keV = Enaxisss->FindBin(Enenergy400keV);
+    
+  cout << endl << "&&& hprimary_rawhist: En bins (total) = " << hprimary_rawhist->GetNbinsX() << ", binnum @ 1 eV = " << binat1eV << ", 10 eV = " << binat10eV << ", 100 eV = " << binat1eV << ", 400 keV = " << binat400keV << ", *****==> bins per decade = " << (binat10eV-binat1eV) << endl;
+  Double_t binwidth_at_400keV = Enaxisss->GetBinWidth(binat400keV);  
+  Double_t timewidth = 20.234*sqrt((939.565379e6)/(2*binwidth_at_400keV *2.997924589e8*2.997924589e8))*(1e9);
+  cout << "&&& number of bin @ 400 keV = " << binat400keV << ", width = " << binwidth_at_400keV << " eV, timewidth = " << timewidth << " ns, timewdith_uncertainty/timewidth = " << 145 << "ns/" << timewidth << "ns = "  << (145/timewidth) << ", inverse = " <<  1/(145/timewidth) << endl << endl;
+ }
+
+c10000->cd();
+c10000->cd();
+
+//check the shape of the Esum at the chosen bpd at 400 keV
+TH3D *hprim3D_uncleanEsum,*hprim3D_cleanEsum,*hsecondaryPb3D;
+TH2D *hprim2D_uncleanEsum,*hprim2D_cleanEsum,*hsecondaryPb2D;
+TH1D *hprim1D_uncleanEsum,*hprim1D_cleanEsum,*hsecondaryPb1D;
+//Int_t rebinfactor = 20;
+  
+//TH3D *hist3D_primEsumshape = (TH3D*)hist3D_primary->Clone("hist3D_primEsumshape");
+//cout << endl << "Before rebinning, number of En bins = " << hist3D_primEsumshape->GetNbinsX() << endl;
+//hist3D_primEsumshape->RebinX(rebinfactor);
+//cout << "After rebinning, number of bins = " << hist3D_primEsumshape->GetNbinsX() << endl;
+//TH2D *hist3D_primEsumshapeRD = (TH2D*)hist3D_primEsumshape->Project3D("yx"); 
+
+   
+//vector<Double_t> checkshape = {70000.,90000.,100000.,200000.,300000.,350000.,400000.,450000.,500000.,550000.,600000.,650000.,700000.,750000.,800000.,850000.};
+//vector<Double_t> checkshape = {100000.,200000.,25000.,300000.,350000.,400000.,450000.,500000.,550000.,600000.,650000.,700000.,750000.,800000.,850000.};               
+//vector<Double_t> checkshape = {300000.,350000.,400000.,450000.,500000.,600000.,650000.,700000.,800000.,900000.};                    //for 20 bpd
+//vector<Double_t> checkshape = {300000.,350000.,400000.,450000,500000.,600000.,700000.,800000.,900000.,1000000};       //for 10 bpd 
+//vector<Int_t> checkshapebin;
+//for(Int_t i = 0; i < checkshape.size(); i++){
+//  checkshapebin.push_back(hist3D_primEsumshape->GetXaxis()->FindBin(checkshape[i]));
+//}
+//vrebinfactor = {1,2,4,10,20},
+
+//vector
+vector<vector<vector<TH1D*>>> vhprim_uncleanEsum,vhprim_cleanEsum,vhsecPb_Esumscaled;  
+vhprim_uncleanEsum.resize(vrebinfactor.size());
+vhprim_cleanEsum.resize(vrebinfactor.size());
+vhsecPb_Esumscaled.resize(vrebinfactor.size());
+for(Int_t qvwin = 0; qvwin < vrebinfactor.size(); qvwin++){
+  vhprim_uncleanEsum[qvwin].resize(ba_low.size());
+  vhprim_cleanEsum[qvwin].resize(ba_low.size());
+  vhsecPb_Esumscaled[qvwin].resize(ba_low.size());
+  for(Int_t barange = 0; barange < ba_low.size(); barange++){
+    vhprim_uncleanEsum[qvwin][barange].resize(vmultlow.size());
+    vhprim_cleanEsum[qvwin][barange].resize(vmultlow.size());
+    vhsecPb_Esumscaled[qvwin][barange].resize(vmultlow.size());
+  }
+ }
+for(Int_t qvwin = 0; qvwin < vrebinfactor.size(); qvwin++){
+  for(Int_t barange = 0; barange < ba_low.size(); barange++){
+    for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){        
+      vhprim_uncleanEsum[qvwin][barange][vmult] = new TH1D();
+      vhprim_cleanEsum[qvwin][barange][vmult] = new TH1D();
+      vhsecPb_Esumscaled[qvwin][barange][vmult] = new TH1D();
+    }
+  }
+ }
+
+c10000->cd();
+c10000->cd();
+
+//canvas
+vector<vector<TCanvas*>> vecEsum_peak;
+vecEsum_peak.resize(vrebinfactor.size(),vector<TCanvas*>(ba_low.size(),new TCanvas()));
+for(Int_t qvwin = 0; qvwin < vrebinfactor.size(); qvwin++){
+  for(Int_t barange = 0; barange < ba_low.size(); barange++){
+      
+    TH3D *hist3D_primEsumshape = (TH3D*)hist3D_primary->Clone("hist3D_primEsumshape");
+    hist3D_primEsumshape->RebinX(vrebinfactor[qvwin]);
+    TAxis *Enaxisss = hist3D_primEsumshape->GetXaxis();
+    Int_t binat400keV = Enaxisss->FindBin(Enenergy400keV);
+
+    vecEsum_peak[qvwin][barange] = new TCanvas(Form("cvecEsum_peak_%g_eV_bin_%d_%g_%g_eV_%g_%g_eV",Enenergy400keV,binat400keV,hist3D_primEsumshape->GetXaxis()->GetBinLowEdge(binat400keV),hist3D_primEsumshape->GetXaxis()->GetBinUpEdge(binat400keV),ba_low[barange],ba_high[barange]),Form("cvecEsum_peak_%g_eV_bin_%d_%g_%g_eV_%g_%g_eV",Enenergy400keV,binat400keV,hist3D_primEsumshape->GetXaxis()->GetBinLowEdge(binat400keV),hist3D_primEsumshape->GetXaxis()->GetBinUpEdge(binat400keV),ba_low[barange],ba_high[barange]));
+    cout << "&&&&& canvas num = " << qvwin << ", Esum peak/shape check at " << Enenergy400keV  << " eV, bin num = " << binat400keV << ", canvas name = " << vecEsum_peak[qvwin][barange]->GetName()<< endl; 
+  }
+ }
+
+c10000->cd();
+c10000->cd();
+
+//make 1D of 1D projections of unclean, clean and Pb
+for(Int_t qvwin = 0; qvwin < vrebinfactor.size(); qvwin++){
+  for(Int_t barange = 0; barange < ba_low.size(); barange++){
+    for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+      hprim3D_uncleanEsum = (TH3D*)hist3D_primary->Clone(Form("hprim_rawEsum_%d",qvwin));
+      hprim3D_uncleanEsum->RebinX(vrebinfactor[qvwin]);                           //rebin raw hist
+      TAxis *Enaxisss = hprim3D_uncleanEsum->GetXaxis();
+      Int_t binat400keV = Enaxisss->FindBin(Enenergy400keV);
+	
+      hprim3D_uncleanEsum->GetZaxis()->SetRangeUser(vmultlow[vmult],vmulthigh[vmult]);
+      hprim2D_uncleanEsum = (TH2D*)hprim3D_uncleanEsum->Project3D(Form("yx_%d_rawEsum",qvwin));
+      hprim1D_uncleanEsum = hprim2D_uncleanEsum->ProjectionY(Form("hprim_raw1DEsum_%g_[Bin_%d]_%g < E_{n} < %g_eV_%g_%g_MeV_%d_%d_mult",Enenergy400keV,binat400keV,hprim3D_uncleanEsum->GetXaxis()->GetBinLowEdge(binat400keV),hprim3D_uncleanEsum->GetXaxis()->GetBinUpEdge(binat400keV),ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1),binat400keV,binat400keV);	
+      vhprim_uncleanEsum[qvwin][barange][vmult] = hprim1D_uncleanEsum;              
+
+      hprim3D_cleanEsum = (TH3D*)vprimary_histsbbb[barange]->Clone(Form("hprim_cleanEsum_%d",qvwin));
+      hprim3D_cleanEsum->GetZaxis()->SetRangeUser(0.0,20.0);
+      hprim3D_cleanEsum->GetXaxis()->SetRangeUser(0.005,5e6);
+      hprim3D_cleanEsum->RebinX(vrebinfactor[qvwin]);                              //rebin clean hist
+      hprim3D_cleanEsum->GetZaxis()->SetRangeUser(vmultlow[vmult],vmulthigh[vmult]);
+      hprim2D_cleanEsum = (TH2D*)hprim3D_cleanEsum->Project3D(Form("yx_%d_cleanEsum",qvwin));
+      hprim1D_cleanEsum = hprim2D_cleanEsum->ProjectionY(Form("hprim_clean1DEsum_%g_[Bin_%d]_%g < E_{n} < %g_eV_%g_%g_MeV_%d_%d_mult",Enenergy400keV,binat400keV,hprim3D_uncleanEsum->GetXaxis()->GetBinLowEdge(binat400keV),hprim3D_uncleanEsum->GetXaxis()->GetBinUpEdge(binat400keV),ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1),binat400keV,binat400keV);
+      vhprim_cleanEsum[qvwin][barange][vmult] = hprim1D_cleanEsum;
+
+      hsecondaryPb3D = (TH3D*)vsecondary_histsbbb[barange]->Clone(Form("hsecPb_scaledEsum_%d",qvwin));
+      hsecondaryPb3D->GetZaxis()->SetRangeUser(0.0,20.0);
+      hsecondaryPb3D->GetXaxis()->SetRangeUser(0.005,5e6);
+      hsecondaryPb3D->RebinX(vrebinfactor[qvwin]);                               //rebin scatter/Pb data 
+      hsecondaryPb3D->GetZaxis()->SetRangeUser(vmultlow[vmult],vmulthigh[vmult]);
+      hsecondaryPb2D = (TH2D*)hsecondaryPb3D->Project3D(Form("yx_%d_PbscaledEsum",qvwin));
+      hsecondaryPb1D = hsecondaryPb2D->ProjectionY(Form("hsecPb_Esumscaled_%g_[Bin_%d]_%g < E_{n} < %g_eV_%g_%g_MeV_%d_%d_mult",Enenergy400keV,binat400keV,hprim3D_uncleanEsum->GetXaxis()->GetBinLowEdge(binat400keV),hprim3D_uncleanEsum->GetXaxis()->GetBinUpEdge(binat400keV),ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1),binat400keV,binat400keV);
+      vhsecPb_Esumscaled[qvwin][barange][vmult] = hsecondaryPb1D;
+    }
+  }
+ }
+
+c10000->cd();
+c10000->cd();
+
+//draw hists
+for(Int_t qvwin = 0; qvwin < vrebinfactor.size(); qvwin++){
+  for(Int_t barange = 0; barange < ba_low.size(); barange++){
+    vecEsum_peak[qvwin][barange]->cd();
+    for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+      if(vmultlow[vmult] = 3 && vmulthigh[vmult] > 6){
+	vhprim_uncleanEsum[qvwin][barange][vmult]->GetXaxis()->SetRangeUser(2,13);
+	vhprim_uncleanEsum[qvwin][barange][vmult]->SetLineColor(kBlack);
+	vhprim_uncleanEsum[qvwin][barange][vmult]->SetLineWidth(2);
+	//vhprim_uncleanEsum[qvwin][barange][vmult]->SetMarkerStyle(kFullSquare);
+	vhprim_cleanEsum[qvwin][barange][vmult]->SetLineColor(kCyan);
+	vhprim_cleanEsum[qvwin][barange][vmult]->SetLineWidth(2);
+	//vhprim_cleanEsum[qvwin][barange][vmult]->SetMarkerStyle(kFullSquare);
+	vhsecPb_Esumscaled[qvwin][barange][vmult]->SetLineColor(kViolet);
+	vhsecPb_Esumscaled[qvwin][barange][vmult]->SetLineWidth(2);
+	//vhsecPb_Esumscaled[qvwin][barange][vmult]->SetMarkerStyle(kFullSquare);
+	
+	vhprim_uncleanEsum[qvwin][barange][vmult]->Draw("hist");
+	vhprim_cleanEsum[qvwin][barange][vmult]->Draw("hist same");
+	vhsecPb_Esumscaled[qvwin][barange][vmult]->Draw("hist same");
+      }
+    }
+  }
+ }
+
+c10000->cd();
+c10000->cd();
+
+
+
+
+
+
+
+
+
+
+
+
+/*/check yield shape to see where to end the cross section on the neutron axis 
+  TH3D *hprim3D_uncleanEsum,*hprim3D_cleanEsum,*hsecondaryPb3D;
+  TH2D *hprim2D_uncleanEsum,*hprim2D_cleanEsum,*hsecondaryPb2D;
+  TH1D *hprim1D_uncleanEsum,*hprim1D_cleanEsum,*hsecondaryPb1D;
+  Int_t rebinfactor = 20;
+  
+  TH3D *hist3D_primEsumshape = (TH3D*)hist3D_primary->Clone("hist3D_primEsumshape");
+  cout << endl << "Before rebinning, number of En bins = " << hist3D_primEsumshape->GetNbinsX() << endl;
+  hist3D_primEsumshape->RebinX(rebinfactor);
+  cout << "After rebinning, number of bins = " << hist3D_primEsumshape->GetNbinsX() << endl;
+  TH2D *hist3D_primEsumshapeRD = (TH2D*)hist3D_primEsumshape->Project3D("yx"); 
+  
+  //vector<Double_t> checkshape = {70000.,90000.,100000.,200000.,300000.,350000.,400000.,450000.,500000.,550000.,600000.,650000.,700000.,750000.,800000.,850000.};
+  //vector<Double_t> checkshape = {100000.,200000.,25000.,300000.,350000.,400000.,450000.,500000.,550000.,600000.,650000.,700000.,750000.,800000.,850000.};               
+  //vector<Double_t> checkshape = {300000.,350000.,400000.,450000.,500000.,600000.,650000.,700000.,800000.,900000.};                    //for 20 bpd
+  vector<Double_t> checkshape = {300000.,350000.,400000.,450000,500000.,600000.,700000.,800000.,900000.,1000000};       //for 10 bpd 
+  vector<Int_t> checkshapebin;
+  for(Int_t i = 0; i < checkshape.size(); i++){
+  checkshapebin.push_back(hist3D_primEsumshape->GetXaxis()->FindBin(checkshape[i]));
+  }
+
+  //vector
+  vector<vector<vector<TH1D*>>> vhprim_uncleanEsum,vhprim_cleanEsum,vhsecPb_Esumscaled;  
+  vhprim_uncleanEsum.resize(checkshape.size());
+  vhprim_cleanEsum.resize(checkshape.size());
+  vhsecPb_Esumscaled.resize(checkshape.size());
+  for(Int_t qvwin = 0; qvwin < checkshape.size(); qvwin++){
+  vhprim_uncleanEsum[qvwin].resize(ba_low.size());
+  vhprim_cleanEsum[qvwin].resize(ba_low.size());
+  vhsecPb_Esumscaled[qvwin].resize(ba_low.size());
+  for(Int_t barange = 0; barange < ba_low.size(); barange++){
+  vhprim_uncleanEsum[qvwin][barange].resize(vmultlow.size());
+  vhprim_cleanEsum[qvwin][barange].resize(vmultlow.size());
+  vhsecPb_Esumscaled[qvwin][barange].resize(vmultlow.size());
+  }
+  }
+  for(Int_t qvwin = 0; qvwin < checkshape.size(); qvwin++){
+  for(Int_t barange = 0; barange < ba_low.size(); barange++){
+  for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){        
+  vhprim_uncleanEsum[qvwin][barange][vmult] = new TH1D();
+  vhprim_cleanEsum[qvwin][barange][vmult] = new TH1D();
+  vhsecPb_Esumscaled[qvwin][barange][vmult] = new TH1D();
+  }
+  }
+  }
+
+  //canvas
+  vector<vector<TCanvas*>> vecEsum_peak;
+  vecEsum_peak.resize(checkshape.size(),vector<TCanvas*>(ba_low.size(),new TCanvas()));
+  for(Int_t qvwin = 0; qvwin < checkshape.size(); qvwin++){
+  for(Int_t barange = 0; barange < ba_low.size(); barange++){
+  vecEsum_peak[qvwin][barange] = new TCanvas(Form("cvecEsum_peak_%g_%g_eV_%g_%g_eV",hist3D_primEsumshape->GetXaxis()->GetBinLowEdge(checkshapebin[qvwin]),hist3D_primEsumshape->GetXaxis()->GetBinUpEdge(checkshapebin[qvwin]),ba_low[barange],ba_high[barange]),Form("cvecEsum_peak_%g_%g_eV_%g_%g_MeV",hist3D_primEsumshape->GetXaxis()->GetBinLowEdge(checkshapebin[qvwin]),hist3D_primEsumshape->GetXaxis()->GetBinUpEdge(checkshapebin[qvwin]),ba_low[barange],ba_high[barange]));
+  cout << "&&&&& canvas num = " << qvwin << " " << checkshape[qvwin]  << " eV, bin num = " << checkshapebin[qvwin] << ", canvas name = " << vecEsum_peak[qvwin][barange]->GetName()<< endl; 
+  }
+  }
+
+  //make 1D of 1D projections of unclean, clean and Pb
+  for(Int_t qvwin = 0; qvwin < checkshape.size(); qvwin++){
+  for(Int_t barange = 0; barange < ba_low.size(); barange++){
+  for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+  //hprim3D_uncleanEsum = (TH3D*)hist3D_primary->Clone(Form("hprim_rawEsum_%g_%g_eV_%g_%g_MeV_%d_%d_mult",hist3D_primary->GetXaxis()->GetBinLowEdge(checkshapebin[qvwin]),hist3D_primary->GetXaxis()->GetBinUpEdge(checkshapebin[qvwin]),ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1));
+  hprim3D_uncleanEsum = (TH3D*)hist3D_primary->Clone(Form("hprim_rawEsum_%d",qvwin));
+  hprim3D_uncleanEsum->RebinX(rebinfactor);                           //rebin raw hist
+  hprim3D_uncleanEsum->GetZaxis()->SetRangeUser(vmultlow[vmult],vmulthigh[vmult]);
+  hprim2D_uncleanEsum = (TH2D*)hprim3D_uncleanEsum->Project3D(Form("yx_%d_rawEsum",qvwin));
+  hprim1D_uncleanEsum = hprim2D_uncleanEsum->ProjectionY(Form("hprim_raw1DEsum_[Bin_%d]_%g < E_{n} < %g_eV_%g_%g_MeV_%d_%d_mult",checkshapebin[qvwin],hprim3D_uncleanEsum->GetXaxis()->GetBinLowEdge(checkshapebin[qvwin]),hprim3D_uncleanEsum->GetXaxis()->GetBinUpEdge(checkshapebin[qvwin]),ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1),checkshapebin[qvwin],checkshapebin[qvwin]);	
+  vhprim_uncleanEsum[qvwin][barange][vmult] = hprim1D_uncleanEsum;              
+
+  //hprim3D_cleanEsum = (TH3D*)vprimary_histsbbb[barange]->Clone(Form("hprim_cleanEsum_%g_%g_eV_%g_%g_MeV_%d_%d_mult",hist3D_primary->GetXaxis()->GetBinLowEdge(checkshapebin[qvwin]),hist3D_primary->GetXaxis()->GetBinUpEdge(checkshapebin[qvwin]),ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1));
+  hprim3D_cleanEsum = (TH3D*)vprimary_histsbbb[barange]->Clone(Form("hprim_cleanEsum_%d",qvwin));
+  hprim3D_cleanEsum->GetZaxis()->SetRangeUser(0.0,20.0);
+  hprim3D_cleanEsum->GetXaxis()->SetRangeUser(0.005,5e6);
+  hprim3D_cleanEsum->RebinX(rebinfactor);                              //rebin clean hist
+  hprim3D_cleanEsum->GetZaxis()->SetRangeUser(vmultlow[vmult],vmulthigh[vmult]);
+  hprim2D_cleanEsum = (TH2D*)hprim3D_cleanEsum->Project3D(Form("yx_%d_cleanEsum",qvwin));
+  hprim1D_cleanEsum = hprim2D_cleanEsum->ProjectionY(Form("hprim_clean1DEsum_%g_%g_eV_%g_%g_MeV_%d_%d_mult",hprim3D_cleanEsum->GetXaxis()->GetBinLowEdge(checkshapebin[qvwin]),hprim3D_cleanEsum->GetXaxis()->GetBinUpEdge(checkshapebin[qvwin]),ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1),checkshapebin[qvwin],checkshapebin[qvwin]);
+  vhprim_cleanEsum[qvwin][barange][vmult] = hprim1D_cleanEsum;
+
+  //hsecondaryPb3D = (TH3D*)vsecondary_histsbbb[barange]->Clone(Form("hsecPb_scaledEsum_%g_%g_eV_%g_%g_MeV_%d_%d_mult",hist3D_primary->GetXaxis()->GetBinLowEdge(checkshapebin[qvwin]),hist3D_primary->GetXaxis()->GetBinUpEdge(checkshapebin[qvwin]),ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1));
+  hsecondaryPb3D = (TH3D*)vsecondary_histsbbb[barange]->Clone(Form("hsecPb_scaledEsum_%d",qvwin));
+  hsecondaryPb3D->GetZaxis()->SetRangeUser(0.0,20.0);
+  hsecondaryPb3D->GetXaxis()->SetRangeUser(0.005,5e6);
+  hsecondaryPb3D->RebinX(rebinfactor);                               //rebin scatter/Pb data 
+  hsecondaryPb3D->GetZaxis()->SetRangeUser(vmultlow[vmult],vmulthigh[vmult]);
+  hsecondaryPb2D = (TH2D*)hsecondaryPb3D->Project3D(Form("yx_%d_PbscaledEsum",qvwin));
+  hsecondaryPb1D = hsecondaryPb2D->ProjectionY(Form("hsecPb_Esumscaled_%g_%g_eV_%g_%g_MeV_%d_%d_mult",hsecondaryPb3D->GetXaxis()->GetBinLowEdge(checkshapebin[qvwin]),hsecondaryPb3D->GetXaxis()->GetBinUpEdge(checkshapebin[qvwin]),ba_low[barange],ba_high[barange],vmultlow[vmult]-1,vmulthigh[vmult]-1),checkshapebin[qvwin],checkshapebin[qvwin]);
+  vhsecPb_Esumscaled[qvwin][barange][vmult] = hsecondaryPb1D;
+  }
+  }
+  }
+
+  //draw hists
+  for(Int_t qvwin = 0; qvwin < checkshape.size(); qvwin++){
+  for(Int_t barange = 0; barange < ba_low.size(); barange++){
+  vecEsum_peak[qvwin][barange]->cd();
+  for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+  if(vmultlow[vmult] = 3 && vmulthigh[vmult] > 6){
+  vhprim_uncleanEsum[qvwin][barange][vmult]->GetXaxis()->SetRangeUser(2,13);
+  vhprim_uncleanEsum[qvwin][barange][vmult]->SetLineColor(kBlack);
+  vhprim_uncleanEsum[qvwin][barange][vmult]->SetLineWidth(2);
+  //vhprim_uncleanEsum[qvwin][barange][vmult]->SetMarkerStyle(kFullSquare);
+  vhprim_cleanEsum[qvwin][barange][vmult]->SetLineColor(kCyan);
+  vhprim_cleanEsum[qvwin][barange][vmult]->SetLineWidth(2);
+  //vhprim_cleanEsum[qvwin][barange][vmult]->SetMarkerStyle(kFullSquare);
+  vhsecPb_Esumscaled[qvwin][barange][vmult]->SetLineColor(kViolet);
+  vhsecPb_Esumscaled[qvwin][barange][vmult]->SetLineWidth(2);
+  //vhsecPb_Esumscaled[qvwin][barange][vmult]->SetMarkerStyle(kFullSquare);
+	
+  vhprim_uncleanEsum[qvwin][barange][vmult]->Draw("hist");
+  vhprim_cleanEsum[qvwin][barange][vmult]->Draw("hist same");
+  vhsecPb_Esumscaled[qvwin][barange][vmult]->Draw("hist same");
+  }
+  }
+  }
+  }*/
+
+c10000->cd();
+c10000->cd();
+
+
+
+
+
+
+
+
+//pass 3D Pb208 histogram to norm_Au; currently not being used
+Double_t kappacopy, kappacopy_uncertainty, numofatomsCd114, numofatomsCd114uncertainty;
+norm_Au(hsecondary_Pb208_Au, kappacopy, kappacopy_uncertainty, numofatomsCd114, numofatomsCd114uncertainty); 
+
+//pass to main from norm_au
+kappa = kappacopy;
+kappa_uncertainty = kappacopy_uncertainty;
+numofatoms_Cd114 = numofatomsCd114;
+numofatoms_Cd114uncertainty = numofatomsCd114uncertainty;
+
+//qvalue windows for primary
+for(Int_t qvwin = 0; qvwin < Cd114_low.size(); qvwin++){
+  Cd114qvaluewinlow.push_back(Cd114_low[qvwin]);
+  Cd114qvaluewinhigh.push_back(Cd114_high[qvwin]);
+ }
+//Barium integration window for scatter subtraction
+for(Int_t barange = 0; barange < ba_low.size(); barange++){
+  Bariumrangelow.push_back(ba_low[barange]);
+  Bariumrangehigh.push_back(ba_high[barange]);
+ }
+//multiplicity cuts
+for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+  Multcutlow.push_back(vmultlow[vmult]);
+  Multcuthigh.push_back(vmulthigh[vmult]);
+ }
+
+//if yield is good, make a copy clean vector to be passed to main
+//vhprim_yield, a 3D vector has been passed up
+histofrawprim1D = (TH1D*)hprimary->Project3D("x");
+histofrawprim1D->SetNameTitle("histofrawprim1D","histofrawprim1D");
+histofyield = (TH1D*)vhprim_clean[1][0][1]->Clone("histofyield");
+
+  
+ 
+
+fileout->cd();  
+
+
+hprimary_beforesub->Write();
+hprimary_beforesub2D->Write();
+
+hprimary_afterCdsub->Write();
+hprimary_afterCdsub2D->Write();
+
+for(Int_t i = 0; i < vsecondaryhists.size(); i++){
+  vsecondaryhists[i]->Write();
+ }
+
+hcprim_raw->Write();
+hcprim_Cdsub->Write();
+hcprim_clean->Write();
+
+/*for(Int_t qvwin = 0; qvwin < Cd114_low.size(); qvwin++){
+  for(Int_t barange = 0; barange < ba_low.size(); barange++){
+  //for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+  vecprim_comp[qvwin][barange]->Write();
+  // }
+  }
+  }*/
+
+for(Int_t qvwin = 0; qvwin < Cd114_low.size(); qvwin++){
+  for(Int_t barange = 0; barange < ba_low.size(); barange++){
+    vecprim_comp[qvwin][barange]->Write();
+  }
+ }
+
+hcprim_comp_clean_to_112->Write();
+hcprim_comp_clean_to_113->Write();
+hcprim_comp_clean_to_112_and_113->Write();
+htemp_yield->Write();
+
+for(Int_t qvwin = 0; qvwin < Cd114_low.size(); qvwin++){
+  for(Int_t barange = 0; barange < ba_low.size(); barange++){
+    for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+      vhprim_cleanclone[qvwin][barange][vmult]->Write();
+    }
+  }
+ }
+
+/*hist3D_primEsumshape->Write();                                  //*************
+  hist3D_primEsumshapeRD->Write();
+  for(Int_t qvwin = 0; qvwin < checkshape.size(); qvwin++){
+  for(Int_t barange = 0; barange < ba_low.size(); barange++){
+  //for(Int_t vmult = 0; vmult < vmultlow.size(); vmult++){
+  vecEsum_peak[qvwin][barange]->Write();
+  // }
+  }
+  }*/                                                             //************
+
+/*for(Int_t i = 0; i < vhsec_Pb208scaled.size(); i++){
+  vprimary_histsbbb[i]->Write();
+  vhprim_allsubtracted[i]->Write();
+
+  vsecondary_histsbbb[i]->Write();
+  vhsec_Pb208scaled[i]->Write();
+  }*/
+
+  
+//*********************************************do not delete*******************************
+
+/*for(Int_t barange = 0; barange <  ba_low.size(); barange++){       
+  for(int mult = 0; mult < hprimary_sub->GetNbinsZ(); mult++){ 
+  for(Int_t Engate = 0; Engate < vEnlow.size(); Engate++){
+  subdiagnostics[barange][mult][Engate]->Write();
+  }
+  }
+  }
+
+  //primary hists, all multiplicities
+  hist3D_primary->Write("hprimary");
+  hprimary_yx->Write("hprimary_yx");
+  hprimary_yx_projx->Write("hprimary_yx_projx");
+  hprimary_yx_projy->Write("hprimary_yx_projy");  
+  c10000->cd();  
+
+  hprimary_sub->Write("hprimary_sub");
+  hprimary_sub_yx->Write("hprimary_sub_yx");
+  hprimary_sub_yx_projx->Write("hprimary_sub_yx_projx");
+  hprimary_sub_yx_projy->Write("hprimary_sub_yx_projy");
+  c10000->cd(); 
+
+  //secondary, all multiplicities
+  for(Int_t i = 0; i < hist3D_secondary.size(); i++){
+  hist3D_secondary[i]->Write(Form("hsecondary_%d",secondary[i]));
+  secondary2D[i]->Write(Form("hsecondary_yx_%d",secondary[i]));
+  secondary1D_projx[i]->Write(Form("hsecondary_yx_projx_%d",secondary[i]));
+  secondary1D_projy[i]->Write(Form("hsecondary_yx_projy_%d",secondary[i]));
+  }
+  c10000->cd();*/
+
+
+fileout->Write();
+}

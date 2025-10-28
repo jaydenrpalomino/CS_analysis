@@ -1,0 +1,49 @@
+Date and time of analysis:  05-20-2025 10:12
+
+
+Printing date and time to output -- Time Elapsed: 0.000006 seconds
+Get primary 111Cd hist -- Time Elapsed: 0.180890 seconds
+Cloning/rebinning hprimary & hprimary_subtract -- Time Elapsed: 0.243571 seconds
+*** Contaminant Subtraction ***
+Get sample mass info from yaml -- Time Elapsed: 0.021529 seconds
+ratios length 1
+ratio of proton scalers: 111/111 = 1.2951609922909249
+Get subisotope 111Cd histogram -- Time Elapsed: 0.118655 seconds
+Cloning/rebinning subisotope histogram -- Time Elapsed: 0.099944 seconds
+Projecting subisotope hist + with q-value cuts  -- Time Elapsed: 0.094572 seconds
+Subisotope Histogram Name (before alteration): hsubisotope3D_Cd111
+X-axis Bins: 1800, Range: (0.004999999999999999, 4999999.999998302)
+Y-axis Bins: 200, Range: (0.0, 20.0)
+Z-axis Bins: 20, Range: (0.0, 20.0)
+X-axis first bin low edge: 0.004999999999999999
+Y-axis first bin low edge: 0.0
+Z-axis first bin low edge: 0.0
+
+
+***subisotope is = 111Cd
+calculating Scalefactor:
+ratio 1.2951609922909249
+primary_assay (percent of sub in primary) 96.63
+subisotope Cd111 assay (percent of sub in sub) 96.63
+primary targmass 95.8
+subisotope Cd111 molar mass 110.90418287
+subisotope Cd111 targmass 95.8 mg
+Scalefactor = ((1.2951609922909249 * 96.63) /96.63) * (95.8 * 110.90418287) / (95.8 * 110.90418287)
+Scalefactor for Cd111 = 1.2951609922909249
+
+Calculating Scalefactor uncertainty:
+Scalefactor_error = math.sqrt(math.pow(Scalefactor, 2) * (math.pow((0.05 / 96.63), 2) + math.pow((0.05 / 96.63), 2) + math.pow((0.1 / 95.8), 2) + math.pow((0.1 / 95.8), 2)))
+Scalefactor_error = math.sqrt(math.pow(1.2951609922909249, 2) * (math.pow((0.05 / 96.63), 2) + math.pow((0.05 / 96.63), 2) + math.pow((0.1 / 95.8), 2) + math.pow((0.1 / 95.8), 2)))
+Scalefactor uncertainty for Cd111 = 0.0021339493654961537
+Scalefactor for bin uncertainty = 1.0016476325168824%
+
+Get scalefactor for 111Cd -- Time Elapsed: 0.077361 seconds
+hprimary_subtract.Sumw2() -- Time Elapsed: 0.065426 seconds
+hist3D_subisotope.Sumw2() -- Time Elapsed: 0.063263 seconds
+clone unscaled hists before scaling -- Time Elapsed: 0.112750 seconds
+Scaling contaminant 111's histogram by 1.2951609922909249
+scaling contaminant 111's histogram by scalefactor -- Time Elapsed: 0.034185 seconds
+Subtracting contaminant from primary -- Time Elapsed: 30.927809 seconds
+
+
+projecting and writing final histograms -- Time Elapsed: 1.291286 seconds
